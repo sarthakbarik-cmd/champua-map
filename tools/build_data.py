@@ -143,18 +143,29 @@ for key, S in [('T', T)] + [(str(c), C[c]) for c in CIRCLES]:
     ex = [dict(en=n[0], od=n[1], p=[[round(p.x), round(p.y)]]) for n, p in EXITS if S.distance(p) < 250]
     nhn = [dict(t=k, p=along(g, S.buffer(-250))) for k, g in NHS.items()]
     rv = [dict(en=n[0], od=n[1], p=along(river[k].buffer(0).boundary, S)) for k, n in RIVERS.items()]
-    maps[key] = dict(ex=ex, nh=[n for n in nhn if n['p']], rv=[r for r in rv if len(r['p']) > 3], water=path(unary_union(list(river.values())).intersection(S.buffer(220)), 4), box=box(S), forest=path(near), nb=[dict(en=label(n['k'])[0], od=label(n['k'])[1], n=n['n'], p=n['p']) for n in nb])
+    maps[key] = dict(km={k: round(g.intersection(S.buffer(20)).length/1000, 1) for k, g in road.items()}, ex=ex, nh=[n for n in nhn if n['p']], rv=[r for r in rv if len(r['p']) > 3], water=path(unary_union(list(river.values())).intersection(S.buffer(220)), 4), box=box(S), forest=path(near), nb=[dict(en=label(n['k'])[0], od=label(n['k'])[1], n=n['n'], p=n['p']) for n in nb])
 
 offices = json.loads((R/'offices.json').read_text())
 def place(o):
     p = Point(*xy(o['lng'], o['lat'])) if o.get('lat') else vill[o['village']]['g'].representative_point()
     return [round(p.x), round(p.y)]
+# Colour and name for each GP, used on the RI circle maps
+GPCOL = ['#f2c57c', '#c9b3e6', '#a3d39a', '#e6a8b7', '#dfe07a', '#c9c2b0']
+gpname = {'Champua (NAC)': ('Champua NAC', 'ଚମ୍ପୁଆ ଏନ୍.ଏ.ସି.'), 'Asanapat': ('Asanapat GP (Jhumpura block)', 'ଆସନପାଟ ପଞ୍ଚାୟତ (ଝୁମ୍ପୁରା ବ୍ଲକ)')}
+for o in offices['gp']:
+    k = vill[o['village']]['gp']; assert k not in gpname, k
+    gpname[k] = (o['en']+' GP', o['or']+' ପଞ୍ଚାୟତ')
+assert set(gpname) == set(gps)
+gpinfo = {}
+for c in CIRCLES:
+    mine = collections.Counter(v['gp'] for k, v in vill.items() if circle_of[k][0] == c)
+    for i, (k, n) in enumerate(mine.most_common()): gpinfo[k] = dict(en=gpname[k][0], od=gpname[k][1], ci=c, n=n, col=GPCOL[i])
 hole = max((h for p in getattr(T, 'geoms', [T]) for h in p.interiors), key=lambda h: h.length)
 data = dict(
     maps=maps, tahasil=path(T), hole=[round(hole.centroid.x), round(hole.centroid.y)],
     circles={c: dict(en=CIRCLES[c], od=circle_or[c], col=COLOUR[c], d=path(C[c])) for c in CIRCLES},
     villages=[dict(c=k, en=v['en'], od=bhulekh[k], ci=circle_of[k][0], gp=v['gp'], d=path(v['g']), b=box(v['g'])) for k, v in sorted(vill.items())],
-    gps=[path(join(g)) for g in gps.values()], assembly=lines(assembly),
+    gps=[path(join(g)) for g in gps.values()], gpinfo=gpinfo, assembly=lines(assembly),
     roads={k: lines(g.intersection(T)) for k, g in road.items()},
     ri=[dict(ci=int(c), at=place(o)) for c, o in offices['ri'].items()],
     gp=[dict(en=o['en'], od=o['or'], ci=circle_of[o['village']][0], at=place(o)) for o in offices['gp']])
