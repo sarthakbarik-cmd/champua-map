@@ -4,13 +4,13 @@ import { cachedOwners, cachedPlots, fetchRoR, khatasOf, loadVillageOwners, loadV
 import { districts } from './lib/bhulekhLocations.js';
 import { normalizeNumber } from './lib/bhulekhRor.js';
 import { hasOdia, latinHint, matchScore } from './lib/odiaMatch';
-import { areaAcres, bhulekhCodes, cleanVillageName, villageSheet, type PlotFeature } from './lib/orsac';
+import { bhulekhCodes, cleanVillageName, villageSheet, type PlotFeature } from './lib/orsac';
 import { parseRecordedTenants } from './lib/recordedTenants';
 import { createMap, type MapStatus } from './map';
 
 type Tab = 'owner' | 'khata' | 'plot' | 'map';
 type Child = Node | string | null | undefined | false;
-const TABS: Tab[] = ['owner', 'khata', 'plot', 'map'];
+const TABS: Tab[] = ['khata', 'plot', 'owner', 'map'];
 const DISTRICT: Record<string, string> = { 1: 'Balasore', 2: 'Balangir', 3: 'Cuttack', 4: 'Dhenkanal', 5: 'Ganjam', 6: 'Kalahandi', 7: 'Kendujhar', 8: 'Koraput', 9: 'Mayurbhanj', 10: 'Kandhamal', 11: 'Puri', 12: 'Sambalpur', 13: 'Sundargarh', 14: 'Angul', 15: 'Bargarh', 16: 'Bhadrak', 17: 'Jagatsinghpur', 18: 'Jajpur', 19: 'Kendrapara', 20: 'Khordha', 21: 'Nuapada', 22: 'Nayagarh', 23: 'Subarnapur', 24: 'Gajapati', 25: 'Malkangiri', 26: 'Nabarangpur', 27: 'Rayagada', 28: 'Boudh', 29: 'Deogarh', 30: 'Jharsuguda' };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -24,7 +24,7 @@ function h(tag: string, props: Record<string, unknown> = {}, ...children: Child[
   e.append(...children.filter((c): c is Node | string => !!c)); return e;
 }
 
-let lang: 'en' | 'or' = 'en', tab: Tab = 'owner';
+let lang: 'en' | 'or' = 'en', tab: Tab = 'khata';
 const t = (en: string, or: string) => lang === 'or' ? or : en;
 const place = { d: '', t: '', v: '' };
 const typed: Record<Tab, string> = { owner: '', khata: '', plot: '', map: '' };
@@ -33,6 +33,8 @@ let placeError = '', message: [string, string, boolean?] | null = null;   // [en
 let progress: (Progress & { kind: 'owner' | 'plot' }) | null = null;
 let card: { record?: RoRRecord; khata: string; plot?: string; error?: string; village: VillageRef } | null = null;
 let plotHits: { plot: string; khatas: string[]; failed: number } | null = null;
+let detail: { items?: { khata: string; record: RoRRecord }[]; error?: [string, string] } | null = null, detailCall = new AbortController();   // khata, owners and kisam of the plot chosen on the map
+const records = new Map<string, RoRRecord>();
 let picked: PlotFeature | null = null, mapNote: [string, string] | null = null;
 let life = new AbortController(), cardCall = new AbortController(), placeCall = new AbortController();
 let map: ReturnType<typeof createMap> | null = null, mapStatus: MapStatus = '', sheet: PlotFeature[] = [], sheetFor = '', street = false;
@@ -48,9 +50,9 @@ const reason = (e: unknown): [string, string, boolean] => (e as Error)?.name ===
   : ['Bhulekh could not be read. Please try again in a few minutes.', 'ଭୂଲେଖ ପଢ଼ିହେଲା ନାହିଁ। କିଛି ସମୟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।', true];
 
 // ---------- District, tahasil, village ----------
-async function setPlace(d: string, th = '', v = '') {
+async function setPlace(d: string, th = '', v = '', plot = '') {
   placeCall.abort(); placeCall = new AbortController(); const { signal } = placeCall;
-  life.abort(); life = new AbortController(); cardCall.abort();
+  life.abort(); life = new AbortController(); cardCall.abort(); detailCall.abort(); detail = null;
   if (d !== place.d) { tahasils = []; villages = []; } else if (th !== place.t) villages = [];
   Object.assign(place, { d, t: th, v });
   khatas = []; card = null; plotHits = null; message = null; progress = null; picked = null; mapNote = null; placeError = ''; sheet = []; sheetFor = '';
@@ -63,7 +65,7 @@ async function setPlace(d: string, th = '', v = '') {
   } catch (e) { if (signal.aborted) return; placeError = t(...(reason(e).slice(0, 2) as [string, string])); }
   drawPlace(); draw();
   if (place.v && tab === 'khata') void loadKhatas();
-  if (tab === 'map') void openMap();
+  if (tab === 'map') void openMap(plot);
 }
 
 function drawPlace() {
@@ -123,7 +125,7 @@ async function loadList(kind: 'owner' | 'plot', retry = false) {
     if (kind === 'owner') await loadVillageOwners(v, signal, step, retry); else await loadVillagePlots(v, signal, step);
     return !signal.aborted;
   } catch (e) {
-    if (same(v)) message = isAbort(e) ? ['Stopped.', 'ବନ୍ଦ କରାଗଲା।'] : reason(e);
+    if (same(v) && life.signal === signal) message = isAbort(e) ? ['Stopped.', 'ବନ୍ଦ କରାଗଲା।'] : reason(e);
     return false;
   } finally { if (life.signal === signal) { progress = null; draw(); } }
 }
@@ -162,7 +164,7 @@ async function openKhata(number: string, plot?: string) {
 
 // ---------- Plot map ----------
 async function openMap(plot?: string) {
-  if (!map) map = createMap($('map'), f => { picked = f; mapNote = null; map?.highlight(f ? [f] : []); card = null; plotHits = null; draw(); }, s => { mapStatus = s; drawMapStatus(); });
+  if (!map) map = createMap($('map'), f => { picked = f; mapNote = null; map?.highlight(f ? [f] : []); card = null; detail = null; draw(); void plotDetails(); }, s => { mapStatus = s; drawMapStatus(); });
   map.resize();
   const v = current();
   if (!v) { if (place.d) map.showTahasil(place.d, place.t || '1'); return; }
@@ -178,23 +180,47 @@ async function openMap(plot?: string) {
   }
   if (plot && sheet.length) {
     const hits = sheet.filter(f => f.properties.revenue_plot === plot);
-    picked = hits[0] ?? null; map.highlight(hits);
+    picked = hits[0] ?? null; detail = null; map.highlight(hits);
     if (!hits.length) mapNote = [`Plot ${plot} is not on this village map.`, `ପ୍ଲଟ ${plot} ଏହି ଗ୍ରାମ ନକ୍ସାରେ ନାହିଁ।`];
   }
-  draw();
+  draw(); if (!detail) void plotDetails();
 }
 
-/** Khata and owners of the plot tapped on the map. */
-async function plotOwners() {
-  const v = current(), plot = picked?.properties.revenue_plot; if (!v || !plot) return;
-  if (!cachedPlots(v) && !await loadList('plot')) return;
-  const list = cachedPlots(v); if (!list || !same(v) || picked?.properties.revenue_plot !== plot) return;
-  plotHits = { plot, khatas: list.plots.get(plot) ?? [], failed: list.failed.length }; draw();
-  if (plotHits.khatas.length === 1) void openKhata(plotHits.khatas[0], plot);
+/** True when the chosen plot belongs to the village selected above. */
+function pickedHere() {
+  const c = bhulekhCodes(picked?.properties.revenue_village_code);
+  return !!c && !!place.v && c.district === String(+place.d) && c.tahasil === String(+place.t) && c.village === String(+place.v);
+}
+
+/** Reads khata, owners and kisam of the plot chosen on the map. */
+async function plotDetails() {
+  detailCall.abort(); detailCall = new AbortController(); const { signal } = detailCall;
+  const v = current(), plot = picked?.properties.revenue_plot; if (!v || !plot || !pickedHere()) return;
+  detail = {}; draw();
+  if (!cachedPlots(v)) {
+    // Came from an open khata that has this plot: no need to read the whole village first
+    if (card?.record && same(card.village) && card.record.rows.some(x => x.plot === plot)) { detail = { items: [{ khata: card.khata, record: card.record }] }; card = null; draw(); return; }
+    if (progress?.kind === 'plot') return;   // the running load shows whichever plot is chosen when it ends
+    if (!await loadList('plot')) { if (same(v) && tab === 'map' && !cachedPlots(v)) { detail = { error: ['Khata and owners were not read.', 'ଖତିୟାନ ଓ ମାଲିକ ପଢ଼ାଗଲା ନାହିଁ।'] }; draw(); } return; }
+    if (same(v) && tab === 'map') void plotDetails(); return;
+  }
+  const list = cachedPlots(v)!, khatas = list.plots.get(plot) ?? [], n = list.failed.length;
+  if (!khatas.length) {
+    detail = { error: n ? [`Plot ${plot} was not found, but ${n} khata${n > 1 ? 's' : ''} could not be read.`, `ପ୍ଲଟ ${plot} ମିଳିଲା ନାହିଁ; ${n}ଟି ଖତିୟାନ ପଢ଼ିହେଲା ନାହିଁ।`] : ['Bhulekh has no khata with this plot number.', 'ଭୂଲେଖରେ ଏହି ପ୍ଲଟ ନମ୍ବର ଥିବା ଖତିୟାନ ନାହିଁ।'] };
+    draw(); return;
+  }
+  try {
+    const items: { khata: string; record: RoRRecord }[] = [];
+    for (const khata of khatas.slice(0, 4)) {
+      const key = `${v.district}/${v.tahasil}/${v.village}/${khata}`, record = records.get(key) ?? await fetchRoR(v, khata, signal, true);
+      if (record.complete) records.set(key, record); items.push({ khata, record });
+    }
+    if (!signal.aborted) { detail = { items }; draw(); }
+  } catch (e) { if (!signal.aborted) { const [en, or] = reason(e); detail = { error: [en, or] }; draw(); } }
 }
 
 const goTab = (next: Tab, plot?: string) => {
-  if (next !== tab) { life.abort(); life = new AbortController(); progress = null; message = null; plotHits = null; if (next !== 'map' || !plot) card = null; }
+  if (next !== tab) { life.abort(); life = new AbortController(); progress = null; message = null; plotHits = null; detailCall.abort(); if (!detail?.items) detail = null; if (next !== 'map' || !plot) card = null; }
   tab = next; if (plot) typed.map = plot; draw();
   if (tab === 'khata') void loadKhatas(); if (tab === 'map') { void openMap(plot); if (plot) $('map').scrollIntoView({ block: 'nearest' }); }
 };
@@ -254,17 +280,38 @@ function plotResults() {
     failed > 0 && h('p', { class: 'warn' }, t(`${failed} khata${failed > 1 ? 's' : ''} could not be read, so the result may be incomplete.`, `${failed}ଟି ଖତିୟାନ ପଢ଼ିହେଲା ନାହିଁ, ଫଳାଫଳ ଅସମ୍ପୂର୍ଣ୍ଣ ହୋଇପାରେ।`)));
 }
 
-function pickedPlot() {
-  const p = picked?.properties; if (!p || !picked) return null;
-  const code = bhulekhCodes(p.revenue_village_code), here = !!code && code.district === String(+place.d) && code.tahasil === String(+place.t) && code.village === String(+place.v);
-  return h('div', { class: 'box' }, h('h2', {}, `${t('Plot', 'ପ୍ଲଟ')} ${p.revenue_plot ?? '—'}`),
-    h('p', {}, [cleanVillageName(p.revenue_village_name), p.grampanchayat_name && `GP ${p.grampanchayat_name}`, p.tehsil_name && `${p.tehsil_name} ${t('tahasil', 'ତହସିଲ')}`, p.district_name].filter(Boolean).join(' · '), h('br'), `${t('Area on the map', 'ମାନଚିତ୍ର ପରିମାଣ')}: ≈ ${areaAcres(picked).toFixed(3)} ${t('acre', 'ଏକର')}`),
-    here ? !plotHits && button(t('Show khata and owners', 'ଖତିୟାନ ଓ ମାଲିକ ଦେଖାନ୍ତୁ'), () => void plotOwners(), 'main', !!progress)
-      : code && h('p', {}, button(t('Search in this village', 'ଏହି ଗ୍ରାମରେ ଖୋଜନ୍ତୁ'), () => void moveTo(code, p.revenue_plot ?? ''), 'main')), plotResults());
+function ownerList(r: RoRRecord, v: VillageRef) {
+  const owners = parseRecordedTenants(r.recordedTenantsText ?? '', v.villageName ?? '');
+  return owners.length ? h('ul', { class: 'owners' }, ...owners.map(o => h('li', {}, person(o)))) : h('p', { lang: 'or' }, r.recordedTenantsText || '—');
 }
+
+function pickedPlot() {
+  const p = picked?.properties; if (!p) return null;
+  const code = bhulekhCodes(p.revenue_village_code), here = pickedHere(), v = current(), plot = p.revenue_plot ?? '';
+  return h('div', { class: 'box' },
+    h('h2', {}, `${t('Plot', 'ପ୍ଲଟ')} ${plot || '—'} · `, here ? h('span', { lang: 'or' }, v?.villageName ?? '') : cleanVillageName(p.revenue_village_name)),
+    h('p', {}, [p.grampanchayat_name && `GP ${p.grampanchayat_name}`, p.tehsil_name && `${p.tehsil_name} ${t('tahasil', 'ତହସିଲ')}`, p.district_name].filter(Boolean).join(' · ')),
+    !here ? code && h('p', {}, button(t('Search in this village', 'ଏହି ଗ୍ରାମରେ ଖୋଜନ୍ତୁ'), () => void moveTo(code, plot), 'main'))
+      : detail?.error ? h('p', { class: 'warn', role: 'status' }, t(...detail.error), ' ', button(t('Try again', 'ପୁଣି ଚେଷ୍ଟା'), () => void plotDetails(), 'link'))
+        : detail?.items && v ? h('div', {}, ...detail.items.map(x => plotKhata(x, plot, v)))
+          : detail && h('p', { role: 'status' }, progress ? t('Finding the khata of this plot. The first plot in a village takes about half a minute; after that it is quick.', 'ଏହି ପ୍ଲଟର ଖତିୟାନ ଖୋଜୁଛି। ଗ୍ରାମର ପ୍ରଥମ ପ୍ଲଟ ପାଇଁ ପ୍ରାୟ ଅଧ ମିନିଟ ଲାଗେ; ତାପରେ ଶୀଘ୍ର ହେବ।') : t('Reading the khata from Bhulekh…', 'ଭୂଲେଖରୁ ଖତିୟାନ ପଢ଼ୁଛି…')));
+}
+
+/** Khata, kisam, area and owners of one plot, as in the RoR. */
+function plotKhata({ khata, record: r }: { khata: string; record: RoRRecord }, plot: string, v: VillageRef) {
+  const rows = r.rows.filter(x => x.plot === plot), fact = (name: string, value: string, or = false) => h('div', {}, h('dt', {}, name), h('dd', { lang: or ? 'or' : null }, value || '—'));
+  return h('div', { class: 'khata' },
+    h('dl', {}, fact(t('Khata', 'ଖତିୟାନ'), khata), rows[0] && fact(t('Kisam', 'କିସମ'), rows[0].kisam, true), rows[0] && fact(t('Area (acre)', 'ରକବା (ଏକର)'), rows[0].area), !!r.thana && fact(t('Thana', 'ଥାନା'), r.thana, true)),
+    !rows.length && h('p', { class: 'warn' }, t('Kisam and area could not be read just now. Open the official RoR.', 'କିସମ ଓ ରକବା ବର୍ତ୍ତମାନ ପଢ଼ିହେଲା ନାହିଁ। ସରକାରୀ ଖତିୟାନ ଖୋଲନ୍ତୁ।')),
+    rows.length > 1 && h('p', { class: 'warn' }, t('This plot number appears more than once in the khata. Check the official RoR.', 'ଏହି ପ୍ଲଟ ନମ୍ବର ଖତିୟାନରେ ଏକାଧିକ ଥର ଅଛି। ସରକାରୀ ଖତିୟାନ ଦେଖନ୍ତୁ।')),
+    h('h3', {}, t('Recorded owners', 'ଖାତା ରୟତ')), ownerList(r, v),
+    h('div', { class: 'line' }, r.rows.length > 0 && button(t(`All plots of this khata (${r.rows.length})`, `ଏହି ଖତିୟାନର ସମସ୍ତ ପ୍ଲଟ (${r.rows.length})`), () => void openKhata(khata, plot), 'small'),
+      h('a', { href: r.source, target: '_blank', rel: 'noopener' }, t('Open official RoR on Bhulekh', 'ଭୂଲେଖରେ ସରକାରୀ ଖତିୟାନ ଖୋଲନ୍ତୁ'))));
+}
+
 async function moveTo(c: { district: string; tahasil: string; village: string }, plot: string) {
-  await setPlace(c.district, c.tahasil, c.village);
-  if (!place.v) { mapNote = ['This village was not found in Bhulekh\'s list. Please choose it above.', 'ଭୂଲେଖ ତାଲିକାରେ ଏହି ଗ୍ରାମ ମିଳିଲା ନାହିଁ। ଉପରେ ବାଛନ୍ତୁ।']; draw(); } else { typed.map = plot; void openMap(clean(plot)); }
+  typed.map = plot; await setPlace(c.district, c.tahasil, c.village, clean(plot));
+  if (!place.v) { mapNote = ['This village was not found in Bhulekh\'s list. Please choose it above.', 'ଭୂଲେଖ ତାଲିକାରେ ଏହି ଗ୍ରାମ ମିଳିଲା ନାହିଁ। ଉପରେ ବାଛନ୍ତୁ।']; draw(); }
 }
 
 function khataCard() {
@@ -272,11 +319,11 @@ function khataCard() {
   const head = h('h2', {}, `${t('Khata', 'ଖତିୟାନ')} ${khata}`);
   if (error) return h('div', { class: 'box' }, head, h('p', { class: 'warn', role: 'status' }, error), button(t('Try again', 'ପୁଣି ଚେଷ୍ଟା'), () => void openKhata(khata, plot), 'small'));
   if (!r) return h('div', { class: 'box' }, head, h('p', { role: 'status' }, t('Reading from Bhulekh… A large khata can take up to a minute.', 'ଭୂଲେଖରୁ ପଢ଼ୁଛି… ବଡ଼ ଖତିୟାନରେ ଏକ ମିନିଟ ଲାଗିପାରେ।')));
-  const owners = parseRecordedTenants(r.recordedTenantsText ?? '', village.villageName ?? ''), total = totalArea(r);
+  const total = totalArea(r);
   return h('div', { class: 'box' }, head,
     h('p', {}, h('span', { lang: 'or' }, village.villageName ?? ''), r.thana && ` · ${t('Thana', 'ଥାନା')} ${r.thana}`),
     h('h3', {}, t('Recorded owners', 'ଖାତା ରୟତ')),
-    owners.length ? h('ul', { class: 'owners' }, ...owners.map(o => h('li', {}, person(o)))) : h('p', { lang: 'or' }, r.recordedTenantsText || '—'),
+    ownerList(r, village),
     r.rows.length ? h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('Plot', 'ପ୍ଲଟ')), h('th', {}, t('Kisam', 'କିସମ')), h('th', {}, t('Area (acre)', 'ରକବା (ଏକର)')), h('th', {}))),
       h('tbody', {}, ...r.rows.map(x => h('tr', { class: x.plot === plot ? 'on' : null }, h('td', {}, x.plot), h('td', { lang: 'or' }, x.kisam || '—'), h('td', {}, x.area), h('td', {}, button(t('Show on map', 'ମାନଚିତ୍ରରେ'), () => goTab('map', x.plot), 'link')))),
         total && h('tr', { class: 'total' }, h('td', {}, t('Total', 'ମୋଟ')), h('td', {}), h('td', {}, total), h('td', {})))))
@@ -311,9 +358,9 @@ function draw() {
 
 $('form').addEventListener('input', e => { if ((e.target as HTMLElement).id === 'q') typed[tab] = (e.target as HTMLInputElement).value; });
 $('form').addEventListener('submit', e => {
-  e.preventDefault(); if (!current() || progress) return;
+  e.preventDefault(); if (!current() || (progress && tab !== 'map')) return;
   if (tab === 'owner') void searchOwner(); else if (tab === 'plot') void searchPlot(); else if (tab === 'khata') void openKhata(typed.khata);
-  else { const plot = clean(typed.map); if (valid(plot)) { card = null; plotHits = null; void openMap(plot); } }
+  else { const plot = clean(typed.map); if (valid(plot)) { card = null; void openMap(plot); } }
 });
 $('tabs').addEventListener('keydown', e => {
   const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!step) return;

@@ -28,4 +28,5 @@ button.small{background:#fff;color:#1f4d3a;padding:.52rem .9rem}button.main:disa
 .scroll{overflow-x:auto;margin:.6rem 0}.search table{width:100%;border-collapse:collapse}.search th,.search td{text-align:left;padding:.35rem .5rem .35rem 0;border-top:1px solid #e1e6e2}.search tr.on td{background:#fff3cd}.total td{font-weight:700}
 #map{height:60vh;min-height:360px;border:1px solid #8b978f;border-radius:8px;z-index:0}#mapstatus{margin:.8rem 0 .4rem;font-size:.92rem}
 #note{margin:1.6rem 0 0;padding-top:.8rem;border-top:1px solid #b9c3bc;font-size:.9rem;max-width:90ch}
+dl{display:flex;flex-wrap:wrap;gap:.4rem 1.8rem;margin:.6rem 0}dt{font-size:.88rem;color:#4c5850}dd{margin:0;font-weight:700}.khata+.khata{border-top:1px solid #c9d0ca;margin-top:.9rem;padding-top:.4rem}.khata .line{align-items:center;margin-top:.7rem}
 @media(max-width:760px){.two,#place{grid-template-columns:1fr;gap:.8rem}#tabs{gap:1.1rem}}
