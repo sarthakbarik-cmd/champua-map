@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Champua Tahasil Map</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?7">
+<link rel="stylesheet" href="style.css?9">
 <style id="page-size"></style>
 </head>
 <body>
@@ -18,12 +18,13 @@
   <fieldset><legend>Show on the map</legend><div id="layers"></div></fieldset>
   <fieldset><legend>Print size</legend>
     <select id="size" aria-label="Print size">
-      <optgroup label="Paper"><option value="A4">A4 (field copy)</option><option value="A3">A3</option></optgroup>
+      <optgroup label="Paper"><option value="A4">A4 (field copy)</option><option value="A3">A3</option><option value="A2">A2</option><option value="A1">A1</option><option value="A0">A0</option></optgroup>
+      <optgroup label="Any size"><option value="custom">Custom size…</option></optgroup>
       <optgroup label="Flex, by scale"><option value="s20000">1:20,000</option><option value="s15000">1:15,000</option><option value="s10000">1:10,000</option><option value="s8000">1:8,000</option><option value="s5000">1:5,000</option></optgroup>
-      <optgroup label="Flex, by size"><option value="ft">My own size in feet…</option></optgroup>
     </select>
-    <div id="feet" hidden><label>Width (ft)<input id="fw" type="number" min="1" max="16" step="0.5" value="4"></label><label>Height (ft)<input id="fh" type="number" min="1" max="16" step="0.5" value="6"></label></div>
+    <div id="custom" hidden><label>Width<input id="cw" type="number" min="0" step="any" value="4"></label><label>Height<input id="ch" type="number" min="0" step="any" value="6"></label><label>Unit<select id="cu"><option value="ft">feet</option><option value="in">inch</option><option value="cm">cm</option></select></label></div>
     <p id="info" role="status"></p>
+    <p id="warn" role="status" hidden></p>
     <button type="submit">Print or save as PDF</button>
     <p class="tip" id="tip"></p>
   </fieldset>
@@ -34,7 +35,7 @@
   <div id="village" role="status" hidden></div>
 </section>
 </main>
-<script src="data.js?7"></script>
-<script src="map.js?7"></script>
+<script src="data.js?9"></script>
+<script src="map.js?9"></script>
 </body>
 </html>

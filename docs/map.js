@@ -219,26 +219,31 @@ function build() {
   view = [0, 0, W, H]; $('village').hidden = true; sizePage();
 }
 
+const UNIT = { ft: FT, in: 25.4, cm: 10 };
 function sizePage() {
   const { W, H, u } = sheet, size = state.size, per = s => 1000 * u / s;                    // mm per unit at scale 1:s
   const fit = (pw, ph) => { const s = Math.max(1000 * u * W / pw, 1000 * u * H / ph), step = s > 20000 ? 500 : 100; return Math.ceil(s / step) * step; };
-  let s, pw, ph; const paper = { A4: [210, 297], A3: [297, 420] }[size];
+  let s, pw, ph, wrong = false; const paper = { A4: [210, 297], A3: [297, 420], A2: [420, 594], A1: [594, 841], A0: [841, 1189] }[size];
   if (paper) {
     const a = fit(paper[0] - 16, paper[1] - 16), b = fit(paper[1] - 16, paper[0] - 16);
     [s, pw, ph] = a <= b ? [a, paper[0], paper[1]] : [b, paper[1], paper[0]];
-  } else if (size === 'ft') {
-    const ft = id => Math.min(16, Math.max(1, +$(id).value || 1)); pw = ft('fw') * FT; ph = ft('fh') * FT; s = fit(pw, ph);
+  } else if (size === 'custom') {
+    const mm = id => { const v = (+$(id).value || 0) * UNIT[$('cu').value]; if (v < 100 || v > 4900) wrong = true; return Math.min(4900, Math.max(100, v)); }; pw = mm('cw'); ph = mm('ch'); s = fit(pw, ph);
   } else { s = +size.slice(1); pw = W * per(s); ph = H * per(s); }
-  const w = W * per(s), h = H * per(s), flex = !paper, feet = x => (x / FT).toFixed(1), big = Math.max(pw, ph) > 5000;
+  const w = W * per(s), h = H * per(s), flex = !paper, feet = x => (x / FT).toFixed(1), inUnit = x => +(x / UNIT[$('cu').value]).toFixed(1), big = Math.max(pw, ph) > 5000;
   const svg = $('sheet').firstChild; svg.querySelector('#scale').textContent = `1:${s.toLocaleString('en-IN')}`;
   const rs = document.documentElement.style; rs.setProperty('--w', `${w}mm`); rs.setProperty('--h', `${h - .3}mm`);
   $('page-size').textContent = `@page{size:${pw.toFixed(2)}mm ${ph.toFixed(2)}mm;margin:${((ph - h) / 2).toFixed(2)}mm ${((pw - w) / 2).toFixed(2)}mm}`;
-  $('info').textContent = `Scale 1:${s.toLocaleString('en-IN')}. ${flex ? `Flex size ${feet(pw)} × ${feet(ph)} ft (width × height).` : `${size} ${pw > ph ? 'landscape' : 'portrait'}.`}`;
-  $('tip').textContent = big ? 'This is too large for one PDF page. Please choose a smaller size.' : flex ? 'Use Chrome on a computer and choose "Save as PDF". Tell the print shop: print at 100%, do not fit to page.' : `In the print window choose ${size} and scale 100%.`;
-  document.querySelector('#panel button').disabled = big;
+  $('info').textContent = `Scale 1:${s.toLocaleString('en-IN')}. ${size === 'custom' ? `Size ${inUnit(pw)} × ${inUnit(ph)} ${$('cu').selectedOptions[0].text} (width × height).` : flex ? `Flex size ${feet(pw)} × ${feet(ph)} ft (width × height).` : `${size} ${pw > ph ? 'landscape' : 'portrait'}.`}`;
+  // Printed height of the smallest village name's letters
+  const tiny = state.on.vn && sheet.small.length ? Math.min(...sheet.small.map(n => n[0])) * .72 * per(s) : 99;
+  $('warn').hidden = tiny >= 1.2; $('warn').textContent = `The smallest village names will be only ${tiny.toFixed(1)} mm high, too small to read easily. Choose a larger size${state.area === 'T' ? ', print one RI circle,' : ''} or untick "Village names".`;
+  if (wrong) { $('info').textContent = `Enter a width and height from ${inUnit(102)} to ${inUnit(4877)} ${$('cu').selectedOptions[0].text}.`; $('warn').hidden = true; }
+  $('tip').textContent = wrong ? '' : big ? 'This is too large for one PDF page. Please choose a smaller size.' : size === 'custom' || flex ? 'Use Chrome on a computer and choose "Save as PDF". Tell the print shop: print at 100%, do not fit to page.' : `In the print window choose ${size} and scale 100%.`;
+  document.querySelector('#panel button').disabled = big || wrong;
   Object.assign(sheet, { s, pw, ph });
   const q = new URLSearchParams({ area: state.area, lang: state.lang, size: state.size, off: LAYERS.filter(([k]) => !state.on[k]).map(l => l[0]).join('.') });
-  if (size === 'ft') { q.set('fw', $('fw').value); q.set('fh', $('fh').value); }
+  if (size === 'custom') for (const k of ['cw', 'ch', 'cu']) q.set(k, $(k).value);
   history.replaceState(null, '', `#${q}`);
 }
 
@@ -271,12 +276,14 @@ $('zoom').addEventListener('click', e => { const z = e.target.dataset.z; if (z =
 // Controls
 $('area').innerHTML = `<option value="T">Whole tahasil</option>${Object.entries(D.circles).map(([id, c]) => `<option value="${id}">RI ${c.en} · ${c.od}</option>`).join('')}`;
 $('layers').innerHTML = LAYERS.map(([k, l]) => `<label><input type="checkbox" value="${k}">${l}</label>`).join('');
-function sync() { $('area').value = state.area; $('lang').value = state.lang; $('size').value = state.size; $('feet').hidden = state.size !== 'ft'; for (const i of $('layers').querySelectorAll('input')) i.checked = state.on[i.value]; }
+function sync() { $('area').value = state.area; $('lang').value = state.lang; $('size').value = state.size; $('custom').hidden = state.size !== 'custom'; for (const i of $('layers').querySelectorAll('input')) i.checked = state.on[i.value]; }
 $('area').onchange = e => { state.area = e.target.value; sync(); build(); };
 $('lang').onchange = e => { state.lang = e.target.value; build(); };
 $('layers').onchange = e => { state.on[e.target.value] = e.target.checked; build(); };
 $('size').onchange = e => { state.size = e.target.value; sync(); sizePage(); };
-$('feet').oninput = sizePage;
+$('cw').oninput = $('ch').oninput = sizePage;
+let unit = 'ft';
+$('cu').onchange = () => { for (const k of ['cw', 'ch']) $(k).value = +((+$(k).value || 0) * UNIT[unit] / UNIT[$('cu').value]).toFixed(1); unit = $('cu').value; sizePage(); };
 const whole = () => { view = [0, 0, sheet.W, sheet.H]; show(); };
 addEventListener('beforeprint', whole);
 $('panel').onsubmit = e => { e.preventDefault(); whole(); print(); };
@@ -285,7 +292,8 @@ const q = new URLSearchParams(location.hash.slice(1)), pick = (k, ok) => (ok.inc
 state.area = pick('area', Object.keys(D.maps)) || 'T'; state.lang = pick('lang', ['en', 'or']) || 'en';
 state.size = pick('size', [...$('size').options].map(o => o.value)) || 'A4'; state.on = defaults(state.area);
 if (q.has('off')) { const off = q.get('off').split('.'); for (const [k] of LAYERS) state.on[k] = !off.includes(k); }
-for (const k of ['fw', 'fh']) if (+q.get(k)) $(k).value = +q.get(k);
+for (const k of ['cw', 'ch']) if (+q.get(k)) $(k).value = +q.get(k);
+if (UNIT[q.get('cu')]) $('cu').value = unit = q.get('cu');
 sync(); build();
 // Names are measured, so lay the sheet out again once the Odia font has arrived
 Promise.all([400, 700].flatMap(w => [document.fonts.load(`${w} 16px Odia`, 'ଚମ୍ପୁଆ'), document.fonts.load(`${w} 16px Odia`, 'Champua')])).then(() => { build(); document.body.dataset.ready = '1'; });
