@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Champua Tahasil Map</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<style id="page-size"></style>
+</head>
+<body>
+<header><h1>Champua Tahasil Map <span>ଚମ୍ପୁଆ ତହସିଲ</span></h1></header>
+<main>
+<form id="panel">
+  <label>Area<select id="area"></select></label>
+  <label>Names<select id="lang"><option value="en">English</option><option value="or">ଓଡ଼ିଆ (Odia)</option></select></label>
+  <fieldset><legend>Show on the map</legend><div id="layers"></div></fieldset>
+  <fieldset><legend>Print size</legend>
+    <select id="size" aria-label="Print size">
+      <optgroup label="Paper"><option value="A4">A4 (field copy)</option><option value="A3">A3</option></optgroup>
+      <optgroup label="Flex, by scale"><option value="s20000">1:20,000</option><option value="s15000">1:15,000</option><option value="s10000">1:10,000</option><option value="s8000">1:8,000</option><option value="s5000">1:5,000</option></optgroup>
+      <optgroup label="Flex, by size"><option value="ft">My own size in feet…</option></optgroup>
+    </select>
+    <div id="feet" hidden><label>Width (ft)<input id="fw" type="number" min="1" max="16" step="0.5" value="4"></label><label>Height (ft)<input id="fh" type="number" min="1" max="16" step="0.5" value="6"></label></div>
+    <p id="info" role="status"></p>
+    <button type="submit">Print or save as PDF</button>
+    <p class="tip" id="tip"></p>
+  </fieldset>
+</form>
+<section id="stage">
+  <div id="sheet"></div>
+  <div id="zoom"><button type="button" data-z="1.4" aria-label="Zoom in">+</button><button type="button" data-z="0.714" aria-label="Zoom out">−</button><button type="button" data-z="0" aria-label="Show whole map">⤢</button></div>
+  <div id="village" role="status" hidden></div>
+</section>
+</main>
+<script src="data.js"></script>
+<script src="map.js"></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+// Draws one sheet (title, map, key, caution) in "design units". Printing only changes how many mm one unit is,
+// so every size of the same map has the same layout.
+'use strict';
+const D = window.MAP, $ = id => document.getElementById(id);
+const LAYERS = [
+  ['circles', 'RI circle boundaries'], ['ri', 'RI offices'], ['gp', 'GP headquarters'], ['gpb', 'GP boundaries'],
+  ['vb', 'Village boundaries'], ['vn', 'Village names'], ['forest', 'Forest'], ['nb', 'Neighbouring areas'], ['colour', 'Colour'],
+];
+const T = {
+  en: { ri: 'RI office', gp: 'GP headquarters', gpb: 'GP boundary', forest: 'Forest', circle: 'RI circle', conf: ' (position to be confirmed)', vill: 'villages',
+    caution: ['For reference only. Not a legal boundary and not for measurement of land. Positions can be off by up to about 100 m.', 'Boundaries: Odisha 4K GEO (ORSAC). Villages in each RI circle: Bhunaksha, Dec 2026. Village names: Bhulekh, English spellings mostly 4K GEO.'] },
+  or: { ri: 'ଆର୍.ଆଇ. କାର୍ଯ୍ୟାଳୟ', gp: 'ଗ୍ରାମ ପଞ୍ଚାୟତ ମୁଖ୍ୟାଳୟ', gpb: 'ଗ୍ରାମ ପଞ୍ଚାୟତ ସୀମା', forest: 'ଜଙ୍ଗଲ', circle: 'ଆର୍.ଆଇ. ସର୍କଲ', conf: ' (ସ୍ଥାନ ନିଶ୍ଚିତ ହୋଇନାହିଁ)', vill: 'ଗ୍ରାମ',
+    caution: ['କେବଳ ସୂଚନା ପାଇଁ। ଏହା ଆଇନଗତ ସୀମା ନୁହେଁ ଏବଂ ଜମି ମାପ ପାଇଁ ନୁହେଁ। ସ୍ଥାନରେ ପ୍ରାୟ ୧୦୦ ମିଟର ପର୍ଯ୍ୟନ୍ତ ତଫାତ୍ ହୋଇପାରେ।', 'ସୀମା: Odisha 4K GEO (ORSAC)। ଗ୍ରାମ ତାଲିକା: ଭୂନକ୍ସା, ଡିସେମ୍ବର ୨୦୨୬। ଗ୍ରାମ ନାମ: ଭୂଲେଖ।'] },
+};
+const FONT = 'Odia, Helvetica, Arial, sans-serif', FT = 304.8, MAPMAX = 170, SIDE = 17, MINW = 132;
+const ctx = document.createElement('canvas').getContext('2d');
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const width = (s, size, bold) => { ctx.font = `${bold ? 700 : 400} 100px ${FONT}`; return ctx.measureText(s).width * size / 100; };
+const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+const state = { area: 'T', lang: 'en', size: 'A4', on: {} };
+const defaults = area => ({ circles: true, ri: true, gp: true, gpb: false, vb: true, vn: area !== 'T', forest: true, nb: true, colour: true });
+let sheet;
+
+function wrap(name) {
+  const words = name.split(' '); if (words.length < 2) return [[name]];
+  const options = [[name]];
+  for (let i = 1; i < words.length; i++) options.push([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
+  return options.sort((a, b) => Math.max(...a.map(l => l.length)) - Math.max(...b.map(l => l.length)));
+}
+
+function build() {
+  const { area, on, lang } = state, whole = area === 'T', m = D.maps[area], t = T[lang], nm = o => lang === 'or' ? o.od : o.en;
+  const [bx0, by0, bx1, by1] = m.box, u = Math.max(bx1 - bx0, by1 - by0) / MAPMAX;           // metres per unit
+  const mw = (bx1 - bx0) / u, mh = (by1 - by0) / u, W = Math.max(mw + 2 * SIDE, MINW), top = 20, band = on.nb ? 12 : 4;
+  const ox = (W - mw) / 2, oy = top + band, X = x => ox + (x - bx0) / u, Y = y => oy + (y - by0) / u;
+  const outline = whole ? D.tahasil : D.circles[area].d, shape = new Path2D(outline);
+  const inside = (x, y) => ctx.isPointInPath(shape, bx0 + (x - ox) * u, by0 + (y - oy) * u);
+  const taken = [], out = [], g = [], key = [];
+  const halo = on.colour ? '#fff' : '#fff', ink = on.colour ? { ri: '#c00000', gp: '#0b4fa0' } : { ri: '#000', gp: '#000' };
+  const text = (x, y, s, size, o = {}) => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${size}" text-anchor="${o.a || 'middle'}" fill="${o.f || '#000'}"${o.b ? ' font-weight="700"' : ''}${o.i ? ' letter-spacing=".15"' : ''}${o.h === 0 ? '' : ` paint-order="stroke" stroke="${halo}" stroke-width="${size * .28}" stroke-linejoin="round"`}>${esc(s)}</text>`;
+
+  // Shapes, in metres
+  const P = (d, a) => `<path d="${d}" ${a}/>`, sw = w => `stroke-width="${(w * u).toFixed(1)}"`;
+  const villages = D.villages.filter(v => whole || v.ci === +area);
+  if (on.forest) g.push(P(m.forest, `fill="${on.colour ? '#dfe3dc' : '#e4e4e4'}" fill-rule="evenodd"`));
+  for (const v of villages) g.push(P(v.d, `data-c="${v.c}" fill="${on.colour && on.circles ? D.circles[v.ci].col : '#fff'}" fill-rule="evenodd"`));
+  const lines = `<clipPath id="area"><path d="${outline}" clip-rule="evenodd"/></clipPath>`;
+  if (on.vb) g.push(P(villages.map(v => v.d).join(''), `fill="none" stroke="#8d8d8d" ${sw(.18)} pointer-events="none"`));
+  if (on.gpb) g.push(P(D.gps.join(''), `fill="none" stroke="${ink.gp}" ${sw(.38)} stroke-dasharray="${1.6 * u} ${.9 * u}" clip-path="url(#area)" pointer-events="none"`));
+  if (on.circles && whole) g.push(P(Object.values(D.circles).map(c => c.d).join(''), `fill="none" stroke="#333" ${sw(.45)} stroke-linejoin="round" pointer-events="none"`));
+  g.push(P(outline, `fill="none" stroke="#000" ${sw(.8)} stroke-linejoin="round" pointer-events="none"`));
+
+  // Furniture that labels must keep clear of
+  const free = r => !taken.some(q => hit(r, q));
+  const kx = W - 11, ky = top + 2;
+  out.push(`<path d="M${kx} ${ky + 3}l-2.2 6.5 2.2-1.6 2.2 1.6z"/>`, text(kx, ky + 2, 'N', 3.6, { b: 1, h: 0 })); taken.push([kx - 4, ky - 2, kx + 4, ky + 10]);
+
+  // Office marks first, then their names
+  const marks = [];
+  if (on.ri) for (const o of D.ri) if (whole || o.ci === +area) marks.push({ x: X(o.at[0]), y: Y(o.at[1]), s: 2.6, ri: 1, ok: o.ok, name: whole ? `RI ${nm(D.circles[o.ci])}` : t.ri });
+  if (on.gp) for (const o of D.gp) if (whole || o.ci === +area) {
+    const x = X(o.at[0]), y = Y(o.at[1]), near = marks.some(k => k.ri && Math.hypot(k.x - x, k.y - y) < 3.2);
+    marks.push({ x: near ? x + 3.4 : x, y, s: 2.2, ok: o.ok, name: whole ? nm(o) : `GP ${nm(o)}` });
+  }
+  for (const k of marks) taken.push([k.x - k.s / 2 - .3, k.y - k.s / 2 - .3, k.x + k.s / 2 + .3, k.y + k.s / 2 + .3]);
+  for (const k of marks) {
+    const c = k.ri ? ink.ri : ink.gp, h = k.s / 2, fill = k.ok ? c : '#fff'; k.color = c;
+    out.push(k.ri ? `<rect x="${k.x - h}" y="${k.y - h}" width="${k.s}" height="${k.s}" fill="${fill}" stroke="${c}" stroke-width=".55"/>` : `<circle cx="${k.x}" cy="${k.y}" r="${h}" fill="${fill}" stroke="${c}" stroke-width=".5"/>`);
+    k.spots = (k.ri ? [2.9, 2.4] : [2.6, 2.1]).flatMap((size, z) => {
+      const w = width(k.name, size, 1), l = k.y + size * .35, up = k.y - h - .9, down = k.y + h + size;
+      return [[k.x + h + .7, l], [k.x - h - .7 - w, l], [k.x - w / 2, up], [k.x - w / 2, down], [k.x - h, up], [k.x + h - w, up], [k.x - h, down], [k.x + h - w, down], [k.x - w / 2, up - 2], [k.x - w / 2, down + 2]]
+        .map(([x, y], i) => ({ x, y, size, r: [x, y - size * .85, x + w, y + size * .25], cost: i * .1 + z * 3 }));
+    });
+    for (const q of k.spots) {
+      if (!free(q.r)) q.cost += 10;
+      if (q.r[0] < 1 || q.r[2] > W - 1) q.cost += 50;
+      const my = (q.r[1] + q.r[3]) / 2; if (!inside(q.r[0], my) || !inside(q.r[2], my)) q.cost += 1;
+    }
+    k.at = k.spots[0];
+  }
+  const total = (k, q) => q.cost + 10 * marks.filter(o => o !== k && hit(o.at.r, q.r)).length;
+  for (let round = 0; round < 8; round++) for (const k of marks) k.at = k.spots.reduce((b, q) => total(k, q) < total(k, b) ? q : b);
+  for (const k of marks) { k.bad = total(k, k.at) >= 10; taken.push(k.at.r); out.push(text(k.at.x, k.at.y, k.name, k.at.size, { a: 'start', b: 1, f: k.color })); }
+
+  // Village names: inside the village where they fit, otherwise the Bhulekh code with the name in a list
+  if (on.vn) for (const v of [...villages].sort((a, b) => (a.b[2] - a.b[0]) * (a.b[3] - a.b[1]) - (b.b[2] - b.b[0]) * (b.b[3] - b.b[1]))) {
+    const p = new Path2D(v.d), inV = (x, y) => ctx.isPointInPath(p, bx0 + (x - ox) * u, by0 + (y - oy) * u, 'evenodd');
+    const x0 = X(v.b[0]), y0 = Y(v.b[1]), x1 = X(v.b[2]), y1 = Y(v.b[3]), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, pts = [];
+    for (let i = 1; i < 24; i++) for (let j = 1; j < 24; j++) { const x = x0 + (x1 - x0) * i / 24, y = y0 + (y1 - y0) * j / 24; if (inV(x, y)) pts.push([x, y]); }
+    pts.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
+    const fit = (ls, size) => {
+      const w = Math.max(...ls.map(l => width(l, size))) + .5, h = ls.length * size * 1.15;
+      for (const [x, y] of pts) {
+        const r = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+        if (free(r) && [0, .25, .5, .75, 1].every(f => inV(r[0] + w * f, r[1]) && inV(r[0] + w * f, r[3])) && inV(r[0], y) && inV(r[2], y)) return r;
+      }
+    };
+    let done;
+    for (const size of [2.5, 2.2, 1.9]) { for (const ls of [[nm(v)], ...wrap(nm(v))]) { const r = fit(ls, size); if (r) { done = [ls, size, r]; break; } } if (done) break; }
+    if (!done) {
+      const n = [String(v.c)]; let r;
+      for (const size of [2.3, 1.9, 1.6]) if ((r = fit(n, size))) { done = [n, size, r]; break; }
+      if (!done) { // too small even for its number: put it at the nearest clear spot
+        const w = width(n[0], 1.6) + .3; const c = pts[0] || [cx, cy];
+        r = [c[0] - w / 2, c[1] - 1, c[0] + w / 2, c[1] + 1];
+        for (let d = 0; d < 9 && !free(r); d += .5) for (let a = 0; a < 6.28; a += .4) { const q = [c[0] - w / 2 + d * Math.cos(a), c[1] - 1 + d * Math.sin(a), c[0] + w / 2 + d * Math.cos(a), c[1] + 1 + d * Math.sin(a)]; if (free(q)) { r = q; break; } }
+        done = [n, 1.6, r]; v.out = true;
+        out.push(`<path d="M${c[0]} ${c[1]}L${(r[0] + r[2]) / 2} ${(r[1] + r[3]) / 2}" stroke="#444" stroke-width=".15"/>`);
+      }
+      key.push(v);
+    }
+    const [ls, size, r] = done; taken.push(r);
+    ls.forEach((l, i) => out.push(text((r[0] + r[2]) / 2, r[1] + size * (.9 + i * 1.15), l, size, { f: '#222', b: ls[0] === String(v.c) })));
+  }
+
+  // The white gap is a village of another tahasil
+  if (area === '10' && on.nb) {
+    const ls = lang === 'or' ? ['କୁଟୁପଶି', '(ଝୁମ୍ପୁରା)'] : ['Kutupashi', '(Jhumpura)'], x = X(D.hole[0]), y = Y(D.hole[1]), s = 2.2;
+    ls.forEach((l, i) => out.push(text(x, y + (i - .1) * s * 1.2, l, s, { f: '#555', h: 0 })));
+  }
+
+  // Key: for the tahasil it sits in the empty bottom-left corner
+  const legend = [], anyOpen = kind => D[kind].some(o => (whole || o.ci === +area) && !o.ok);
+  const row = (x, y, icon, label) => legend.push(icon(x, y), text(x + 5, y + .95, label, 2.7, { a: 'start', h: 0 }));
+  const rows = [];
+  if (on.circles && whole) for (const [id, c] of Object.entries(D.circles)) rows.push([(x, y) => `<rect x="${x}" y="${y - 1.4}" width="3.4" height="2.8" fill="${on.colour ? c.col : '#fff'}" stroke="#333" stroke-width=".3"/>`, `${nm(c)} (${D.villages.filter(v => v.ci === +id).length} ${t.vill})`]);
+  if (on.ri) rows.push([(x, y) => `<rect x="${x + .4}" y="${y - 1.3}" width="2.6" height="2.6" fill="${anyOpen('ri') ? '#fff' : ink.ri}" stroke="${ink.ri}" stroke-width=".55"/>`, t.ri + (anyOpen('ri') ? t.conf : '')]);
+  if (on.gp) rows.push([(x, y) => `<circle cx="${x + 1.7}" cy="${y}" r="1.1" fill="${anyOpen('gp') ? '#fff' : ink.gp}" stroke="${ink.gp}" stroke-width=".5"/>`, t.gp + (anyOpen('gp') ? t.conf : '')]);
+  if (on.gpb) rows.push([(x, y) => `<path d="M${x} ${y}h3.6" stroke="${ink.gp}" stroke-width=".4" stroke-dasharray="1.2 .7"/>`, t.gpb]);
+  if (on.forest && m.forest) rows.push([(x, y) => `<rect x="${x}" y="${y - 1.4}" width="3.4" height="2.8" fill="${on.colour ? '#dfe3dc' : '#e4e4e4'}" stroke="#999" stroke-width=".2"/>`, t.forest]);
+  if (whole && on.nb) rows.push([(x, y) => `<rect x="${x}" y="${y - 1.4}" width="3.4" height="2.8" fill="#fff" stroke="#000" stroke-width=".6"/>`, lang === 'or' ? 'କୁଟୁପଶି ଗ୍ରାମ (ଝୁମ୍ପୁରା ତହସିଲ)' : 'Kutupashi village (Jhumpura tahasil)']);
+  let y = oy + mh + band; const barKm = whole ? 5 : 2, bar = barKm * 1000 / u;
+  const scale = (x, yy) => legend.push(`<path d="M${x} ${yy}h${bar}M${x} ${yy - 1}v2M${x + bar / 2} ${yy - .7}v1.4M${x + bar} ${yy - 1}v2" stroke="#000" stroke-width=".5" fill="none"/>`, text(x, yy + 4, '0', 2.5, { h: 0 }), text(x + bar, yy + 4, `${barKm} km`, 2.5, { h: 0 }), `<text id="scale" x="${x + bar + 6}" y="${yy + 1}" font-size="2.9" font-weight="700"></text>`);
+  if (whole) {
+    const h = rows.length * 4.5 + 9, ly = oy + mh - h + 3;
+    rows.forEach(([i, l], n) => row(8, ly + n * 4.5, i, l)); scale(8, ly + rows.length * 4.5 + 2);
+    taken.push([6, ly - 3, 12 + Math.max(bar + 28, ...rows.map(r => width(r[1], 2.7) + 6)), ly + h]);
+  } else {
+    let x = 8; for (const [i, l] of rows) { const w = width(l, 2.7) + 10; if (x > 8 && x + w > W - 4) { x = 8; y += 4.8; } row(x, y, i, l); x += w; }
+    y += 6; scale(8, y); y += 8;
+  }
+  if (key.length) {
+    key.sort((a, b) => a.c - b.c); const cols = W > 160 ? 4 : 3, cw = (W - 16) / cols;
+    key.forEach((v, i) => { let s = 2.4; const l = `${v.c}  ${nm(v)}`; while (width(l, s) > cw - 1.5) s -= .1; legend.push(text(8 + (i % cols) * cw, y + Math.floor(i / cols) * 3.8, l, +s.toFixed(1), { a: 'start', h: 0 })); });
+    y += Math.ceil(key.length / cols) * 3.8 + 1;
+  }
+
+  // Neighbour names outside the border
+  const lost = [];
+  if (on.nb) for (const n of [...m.nb].sort((a, b) => a.p.length - b.p.length)) {
+    const ls = (lang === 'or' ? n.od : n.en).split('|'), edge = n.p.map(([px, py]) => [X(px), Y(py)]); let best;
+    for (const size of [3.4, 2.7]) {
+      const w = Math.max(...ls.map((l, i) => width(l, i ? size * .8 : size, 1) + l.length * .15)) + .6, h = ls.length * size * 1.15, spots = [];
+      for (let x = 2 + w / 2; x < W - 2 - w / 2; x += 1.2) for (let yy = top + h / 2; yy < oy + mh + band - 1 - h / 2; yy += 1.2) {
+        let cost = 99; // distance from the label to the shared border, preferring its middle
+        edge.forEach(([ex, ey], i) => { const d = Math.hypot(Math.max(0, Math.abs(ex - x) - w / 2), Math.max(0, Math.abs(ey - yy) - h / 2)) + i * .12; if (d < cost) cost = d; });
+        if (cost < 22) spots.push([cost, x, yy]);
+      }
+      spots.sort((a, b) => a[0] - b[0]);
+      for (const [, x, yy] of spots) {
+        const q = [x - w / 2, yy - h / 2, x + w / 2, yy + h / 2]; if (!free(q)) continue;
+        let touch = false; for (let i = 0; i <= 14 && !touch; i++) for (let j = 0; j <= 4; j++) if (inside(q[0] - 1 + (w + 2) * i / 14, q[1] - 1 + (h + 2) * j / 4)) { touch = true; break; }
+        if (!touch) { best = { q, x, size }; break; }
+      }
+      if (best) break;
+    }
+    if (!best) { lost.push(ls[0]); continue; }
+    taken.push(best.q); ls.forEach((l, i) => out.push(text(best.x, best.q[1] + best.size * (.88 + i * 1.12), l, +(i ? best.size * .8 : best.size).toFixed(2), { b: !i, f: '#3d3d3d', i: 1 })));
+  }
+
+  // Title and caution
+  const c = D.circles[area], title = whole ? ['Champua Tahasil', 'ଚମ୍ପୁଆ ତହସିଲ'] : [`${c.en} RI Circle`, `${c.od} ଆର୍.ଆଇ. ସର୍କଲ`];
+  const sub = whole ? ['District Kendujhar, Odisha', 'ଜିଲ୍ଲା କେନ୍ଦୁଝର, ଓଡ଼ିଶା'] : [`Champua Tahasil, District Kendujhar · ${villages.length} villages`, `ଚମ୍ପୁଆ ତହସିଲ, ଜିଲ୍ଲା କେନ୍ଦୁଝର · ${villages.length} ଗ୍ରାମ`];
+  if (lang === 'or') { title.reverse(); sub.reverse(); }
+  out.push(text(W / 2, 9, title.join('  ·  '), 6, { b: 1, h: 0 }), text(W / 2, 15, sub[0], 3.4, { f: '#333', h: 0 }));
+  y += 1; legend.push(`<path d="M6 ${y}H${W - 6}" stroke="#777" stroke-width=".2"/>`); y += 3.6;
+  t.caution.forEach((l, i) => { let line = ''; for (const word of l.split(' ')) { if (width(`${line} ${word}`, 2.4) > W - 16) { legend.push(text(W / 2, y, line, 2.4, { h: 0, b: !i })); y += 3.2; line = word; } else line = line ? `${line} ${word}` : word; } legend.push(text(W / 2, y, line, 2.4, { h: 0, b: !i })); y += 3.3; });
+  const H = Math.ceil(y + 1);
+  sheet = { W, H, u, lost, bad: marks.filter(k => k.bad).map(k => k.name), key: key.map(v => v.c), tiny: villages.filter(v => v.out).map(v => v.c), map: [mw, mh] };
+  $('sheet').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="${FONT}" role="img" aria-label="${esc(title[0])} map"><rect width="${W}" height="${H}" fill="#fff"/><g transform="translate(${ox} ${oy}) scale(${1 / u}) translate(${-bx0} ${-by0})">${lines}${g.join('')}</g><g pointer-events="none">${out.join('')}${legend.join('')}</g></svg>`;
+  view = [0, 0, W, H]; $('village').hidden = true; sizePage();
+}
+
+function sizePage() {
+  const { W, H, u } = sheet, size = state.size, per = s => 1000 * u / s;                    // mm per unit at scale 1:s
+  const fit = (pw, ph) => { const s = Math.max(1000 * u * W / pw, 1000 * u * H / ph), step = s > 20000 ? 500 : 100; return Math.ceil(s / step) * step; };
+  let s, pw, ph; const paper = { A4: [210, 297], A3: [297, 420] }[size];
+  if (paper) {
+    const a = fit(paper[0] - 16, paper[1] - 16), b = fit(paper[1] - 16, paper[0] - 16);
+    [s, pw, ph] = a <= b ? [a, paper[0], paper[1]] : [b, paper[1], paper[0]];
+  } else if (size === 'ft') {
+    const ft = id => Math.min(16, Math.max(1, +$(id).value || 1)); pw = ft('fw') * FT; ph = ft('fh') * FT; s = fit(pw, ph);
+  } else { s = +size.slice(1); pw = W * per(s); ph = H * per(s); }
+  const w = W * per(s), h = H * per(s), flex = !paper, feet = x => (x / FT).toFixed(1), big = Math.max(pw, ph) > 5000;
+  const svg = $('sheet').firstChild; svg.querySelector('#scale').textContent = `1:${s.toLocaleString('en-IN')}`;
+  const rs = document.documentElement.style; rs.setProperty('--w', `${w}mm`); rs.setProperty('--h', `${h - .3}mm`);
+  $('page-size').textContent = `@page{size:${pw.toFixed(2)}mm ${ph.toFixed(2)}mm;margin:${((ph - h) / 2).toFixed(2)}mm ${((pw - w) / 2).toFixed(2)}mm}`;
+  $('info').textContent = `Scale 1:${s.toLocaleString('en-IN')}. ${flex ? `Flex size ${feet(pw)} × ${feet(ph)} ft (width × height).` : `${size} ${pw > ph ? 'landscape' : 'portrait'}.`}`;
+  $('tip').textContent = big ? 'This is too large for one PDF page. Please choose a smaller size.' : flex ? 'Use Chrome on a computer and choose "Save as PDF". Tell the print shop: print at 100%, do not fit to page.' : `In the print window choose ${size} and scale 100%.`;
+  document.querySelector('#panel button').disabled = big;
+  Object.assign(sheet, { s, pw, ph });
+  const q = new URLSearchParams({ area: state.area, lang: state.lang, size: state.size, off: LAYERS.filter(([k]) => !state.on[k]).map(l => l[0]).join('.') });
+  if (size === 'ft') { q.set('fw', $('fw').value); q.set('fh', $('fh').value); }
+  history.replaceState(null, '', `#${q}`);
+}
+
+// On-screen zoom and move (never affects printing)
+let view; const fingers = new Map(); let moved = 0;
+const show = () => $('sheet').firstChild.setAttribute('viewBox', view.join(' '));
+const pos = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('sheet').firstChild.getScreenCTM().inverse()); return [p.x, p.y]; };
+function zoom(f, [x, y]) {
+  const w = Math.min(sheet.W, Math.max(sheet.W / 14, view[2] / f)), k = w / view[2];
+  view = [x - (x - view[0]) * k, y - (y - view[1]) * k, w, view[3] * k]; if (w === sheet.W) view = [0, 0, sheet.W, sheet.H]; show();
+}
+const stage = $('sheet');
+stage.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .002), pos(e)); }, { passive: false });
+stage.addEventListener('pointerdown', e => { fingers.set(e.pointerId, e); moved = fingers.size > 1 ? 99 : 0; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => {
+  const old = fingers.get(e.pointerId); if (!old) return;
+  if (fingers.size === 1) { const a = pos(old), b = pos(e); view[0] += a[0] - b[0]; view[1] += a[1] - b[1]; moved += Math.hypot(e.clientX - old.clientX, e.clientY - old.clientY); show(); }
+  else { const o = [...fingers.values()].find(f => f.pointerId !== e.pointerId), d = f => Math.hypot(f.clientX - o.clientX, f.clientY - o.clientY); zoom(d(e) / (d(old) || 1), pos({ clientX: (e.clientX + o.clientX) / 2, clientY: (e.clientY + o.clientY) / 2 })); }
+  fingers.set(e.pointerId, e);
+});
+const lift = e => { fingers.delete(e.pointerId); if (e.type === 'pointerup' && moved < 6) tap(e); };
+stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift);
+function tap(e) {
+  const code = document.elementFromPoint(e.clientX, e.clientY)?.dataset?.c, v = D.villages.find(o => o.c === +code), box = $('village');
+  box.hidden = !v; if (!v) return;
+  const c = D.circles[v.ci]; box.innerHTML = `<b>${esc(v.en)} · ${esc(v.od)}</b><br>RI circle: ${esc(c.en)} ${esc(c.od)}<br>GP (4K GEO): ${esc(v.gp)}<br>Bhulekh village code: ${v.c}`;
+}
+$('zoom').addEventListener('click', e => { const z = e.target.dataset.z; if (z === undefined) return; if (+z) zoom(+z, [view[0] + view[2] / 2, view[1] + view[3] / 2]); else { view = [0, 0, sheet.W, sheet.H]; show(); } });
+
+// Controls
+$('area').innerHTML = `<option value="T">Whole tahasil</option>${Object.entries(D.circles).map(([id, c]) => `<option value="${id}">RI ${c.en} · ${c.od}</option>`).join('')}`;
+$('layers').innerHTML = LAYERS.map(([k, l]) => `<label><input type="checkbox" value="${k}">${l}</label>`).join('');
+function sync() { $('area').value = state.area; $('lang').value = state.lang; $('size').value = state.size; $('feet').hidden = state.size !== 'ft'; for (const i of $('layers').querySelectorAll('input')) i.checked = state.on[i.value]; }
+$('area').onchange = e => { state.area = e.target.value; state.on.vn = state.area !== 'T'; sync(); build(); };
+$('lang').onchange = e => { state.lang = e.target.value; build(); };
+$('layers').onchange = e => { state.on[e.target.value] = e.target.checked; build(); };
+$('size').onchange = e => { state.size = e.target.value; sync(); sizePage(); };
+$('feet').oninput = sizePage;
+const whole = () => { view = [0, 0, sheet.W, sheet.H]; show(); };
+addEventListener('beforeprint', whole);
+$('panel').onsubmit = e => { e.preventDefault(); whole(); print(); };
+
+const q = new URLSearchParams(location.hash.slice(1)), pick = (k, ok) => (ok.includes(q.get(k)) ? q.get(k) : null);
+state.area = pick('area', Object.keys(D.maps)) || 'T'; state.lang = pick('lang', ['en', 'or']) || 'en';
+state.size = pick('size', [...$('size').options].map(o => o.value)) || 'A4'; state.on = defaults(state.area);
+if (q.has('off')) { const off = q.get('off').split('.'); for (const [k] of LAYERS) state.on[k] = !off.includes(k); }
+for (const k of ['fw', 'fh']) if (+q.get(k)) $(k).value = +q.get(k);
+sync(); build();
+// Names are measured, so lay the sheet out again once the Odia font has arrived
+Promise.all([400, 700].flatMap(w => [document.fonts.load(`${w} 16px Odia`, 'ଚମ୍ପୁଆ'), document.fonts.load(`${w} 16px Odia`, 'Champua')])).then(() => { build(); document.body.dataset.ready = '1'; });

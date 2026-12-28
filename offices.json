@@ -1,0 +1,20 @@
+{
+  "_help": "Office positions. 'village' is the Bhulekh village code the mark is placed in. When an office is confirmed, set confirmed to true and add lat and lng, then run tools/build_data.py.",
+  "ri": {
+    "1": {"village": 16}, "4": {"village": 165}, "6": {"village": 18}, "7": {"village": 47},
+    "8": {"village": 94}, "9": {"village": 196}, "10": {"village": 197}
+  },
+  "gp": [
+    {"en": "Parsala", "or": "ପର୍ଶଳା", "village": 33}, {"en": "Rimuli", "or": "ରିମୁଳି", "village": 47},
+    {"en": "Badanai", "or": "ବଡ଼ନଇ", "village": 116}, {"en": "Kalikaprasad", "or": "କାଳିକାପ୍ରସାଦ", "village": 9},
+    {"en": "Sunaposi", "or": "ସୁନାପଶି", "village": 54}, {"en": "Rajia", "or": "ରଜିଆ", "village": 44},
+    {"en": "Kodagadia", "or": "କୋଦଗଡିଆ", "village": 10}, {"en": "Jamudalak", "or": "ଜମଦଲକ", "village": 23},
+    {"en": "Kutariposi", "or": "କୁଟାରୀପସି", "village": 243}, {"en": "Jalli", "or": "ଜାଲି", "village": 164},
+    {"en": "Jajaposi", "or": "ଜଜପଶି", "village": 163}, {"en": "Sadangi", "or": "ସଡଙ୍ଗି", "village": 209},
+    {"en": "Bhuinpur", "or": "ଭିମପୁର", "village": 197}, {"en": "Jyotipur", "or": "ଜ୍ୟୋତିପୁର", "village": 165},
+    {"en": "Padua", "or": "ପଡୁଆ", "village": 178}, {"en": "Uchabali", "or": "ଉଚବାଲି", "village": 148},
+    {"en": "Kasipal", "or": "କାଶିପାଳ", "village": 154}, {"en": "Bhanda", "or": "ଭଣ୍ଡା", "village": 196},
+    {"en": "Chandrasekharpur", "or": "ଚନ୍ଦ୍ରଶେଖରପୁର", "village": 104}, {"en": "Karanjia", "or": "କରଞ୍ଜିଆ", "village": 94},
+    {"en": "Rangamatia", "or": "ରଙ୍ଗାମାଟିଆ", "village": 203}, {"en": "Sarei", "or": "ସରେଇ", "village": 141}
+  ]
+}

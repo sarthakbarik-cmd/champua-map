@@ -1,0 +1,627 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataSet xmlns="Microsoft.Samples.XmlMessaging.WebServices">
+  <xs:schema id="NewDataSet" xmlns="" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xs:element name="NewDataSet" msdata:IsDataSet="true" msdata:UseCurrentLocale="true">
+      <xs:complexType>
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+          <xs:element name="Table">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="oname" type="xs:string" minOccurs="0" />
+                <xs:element name="code" type="xs:int" minOccurs="0" />
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+        </xs:choice>
+      </xs:complexType>
+    </xs:element>
+  </xs:schema>
+  <diffgr:diffgram xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" xmlns:diffgr="urn:schemas-microsoft-com:xml-diffgram-v1">
+    <NewDataSet xmlns="">
+      <Table diffgr:id="Table1" msdata:rowOrder="0">
+        <oname>ଅଢଙ୍ଗାପାଟ</oname>
+        <code>1</code>
+      </Table>
+      <Table diffgr:id="Table2" msdata:rowOrder="1">
+        <oname>ଆଙ୍କୁଡି</oname>
+        <code>147</code>
+      </Table>
+      <Table diffgr:id="Table3" msdata:rowOrder="2">
+        <oname>ଆନନ୍ଦପୁର ଓରଫ ପାଞ୍ଚପୋଖରିଆ ୟୁ:ନଂ3</oname>
+        <code>35</code>
+      </Table>
+      <Table diffgr:id="Table4" msdata:rowOrder="3">
+        <oname>ଇଚିଣ୍ଡା</oname>
+        <code>90</code>
+      </Table>
+      <Table diffgr:id="Table5" msdata:rowOrder="4">
+        <oname>ଇନ୍ଦ୍ରପ୍ରସ୍ଥ</oname>
+        <code>3</code>
+      </Table>
+      <Table diffgr:id="Table6" msdata:rowOrder="5">
+        <oname>ଉଚବାଲି</oname>
+        <code>148</code>
+      </Table>
+      <Table diffgr:id="Table7" msdata:rowOrder="6">
+        <oname>ଉରତି</oname>
+        <code>91</code>
+      </Table>
+      <Table diffgr:id="Table8" msdata:rowOrder="7">
+        <oname>କଂସରା (ଖ)</oname>
+        <code>153</code>
+      </Table>
+      <Table diffgr:id="Table9" msdata:rowOrder="8">
+        <oname>କଅଁସରା (କ)</oname>
+        <code>152</code>
+      </Table>
+      <Table diffgr:id="Table10" msdata:rowOrder="9">
+        <oname>କଇନ୍ତା</oname>
+        <code>4</code>
+      </Table>
+      <Table diffgr:id="Table11" msdata:rowOrder="10">
+        <oname>କଙ୍କଡା</oname>
+        <code>149</code>
+      </Table>
+      <Table diffgr:id="Table12" msdata:rowOrder="11">
+        <oname>କଙ୍କଡାପାଟ</oname>
+        <code>6</code>
+      </Table>
+      <Table diffgr:id="Table13" msdata:rowOrder="12">
+        <oname>କଞ୍ଚନପୁର</oname>
+        <code>5</code>
+      </Table>
+      <Table diffgr:id="Table14" msdata:rowOrder="13">
+        <oname>କମଣ୍ଡ (କ)</oname>
+        <code>150</code>
+      </Table>
+      <Table diffgr:id="Table15" msdata:rowOrder="14">
+        <oname>କମଣ୍ଡ (ଖ)</oname>
+        <code>151</code>
+      </Table>
+      <Table diffgr:id="Table16" msdata:rowOrder="15">
+        <oname>କରଞ୍ଜିଆ</oname>
+        <code>94</code>
+      </Table>
+      <Table diffgr:id="Table17" msdata:rowOrder="16">
+        <oname>କସିରା</oname>
+        <code>7</code>
+      </Table>
+      <Table diffgr:id="Table18" msdata:rowOrder="17">
+        <oname>କାଞ୍ଜିଆଶୁଳା</oname>
+        <code>96</code>
+      </Table>
+      <Table diffgr:id="Table19" msdata:rowOrder="18">
+        <oname>କାଟୁଳିକନା(କ)</oname>
+        <code>97</code>
+      </Table>
+      <Table diffgr:id="Table20" msdata:rowOrder="19">
+        <oname>କାଟୁଳିକନା(ଖ)</oname>
+        <code>98</code>
+      </Table>
+      <Table diffgr:id="Table21" msdata:rowOrder="20">
+        <oname>କାଳିକା ପ୍ରସାଦ</oname>
+        <code>9</code>
+      </Table>
+      <Table diffgr:id="Table22" msdata:rowOrder="21">
+        <oname>କାଶିପାଳ</oname>
+        <code>154</code>
+      </Table>
+      <Table diffgr:id="Table23" msdata:rowOrder="22">
+        <oname>କୁଦାପି</oname>
+        <code>242</code>
+      </Table>
+      <Table diffgr:id="Table24" msdata:rowOrder="23">
+        <oname>କୁନ୍ଦପଶି</oname>
+        <code>156</code>
+      </Table>
+      <Table diffgr:id="Table25" msdata:rowOrder="24">
+        <oname>କୁ଼ଟାରୀ ପସି</oname>
+        <code>243</code>
+      </Table>
+      <Table diffgr:id="Table26" msdata:rowOrder="25">
+        <oname>କୃଷ୍ଣପୁର</oname>
+        <code>8</code>
+      </Table>
+      <Table diffgr:id="Table27" msdata:rowOrder="26">
+        <oname>କେଉଁଡିଆ</oname>
+        <code>157</code>
+      </Table>
+      <Table diffgr:id="Table28" msdata:rowOrder="27">
+        <oname>କୋଦଗଡିଆ</oname>
+        <code>10</code>
+      </Table>
+      <Table diffgr:id="Table29" msdata:rowOrder="28">
+        <oname>ଖୁଣ୍ଟାପଡା</oname>
+        <code>158</code>
+      </Table>
+      <Table diffgr:id="Table30" msdata:rowOrder="29">
+        <oname>ଗମ୍ଭାରିଆ</oname>
+        <code>100</code>
+      </Table>
+      <Table diffgr:id="Table31" msdata:rowOrder="30">
+        <oname>ଗିରୀଧାରୀ ପୁର</oname>
+        <code>11</code>
+      </Table>
+      <Table diffgr:id="Table32" msdata:rowOrder="31">
+        <oname>ଗୁଧୁଳି ୟୁ. ନଂ. 1</oname>
+        <code>12</code>
+      </Table>
+      <Table diffgr:id="Table33" msdata:rowOrder="32">
+        <oname>ଗୁଳୁନ୍ଦିପସି</oname>
+        <code>159</code>
+      </Table>
+      <Table diffgr:id="Table34" msdata:rowOrder="33">
+        <oname>ଗୋପପୁର</oname>
+        <code>14</code>
+      </Table>
+      <Table diffgr:id="Table35" msdata:rowOrder="34">
+        <oname>ଗୋପୀନାଥପୁର</oname>
+        <code>15</code>
+      </Table>
+      <Table diffgr:id="Table36" msdata:rowOrder="35">
+        <oname>ଗୋବିନ୍ଦପୁର</oname>
+        <code>160</code>
+      </Table>
+      <Table diffgr:id="Table37" msdata:rowOrder="36">
+        <oname>ଘଣ୍ଟଗଡିଆ</oname>
+        <code>161</code>
+      </Table>
+      <Table diffgr:id="Table38" msdata:rowOrder="37">
+        <oname>ଚନ୍ଦ୍ରଶେଖର ପୁର</oname>
+        <code>104</code>
+      </Table>
+      <Table diffgr:id="Table39" msdata:rowOrder="38">
+        <oname>ଚନ୍ଦ୍ରଶେଖରପୁର</oname>
+        <code>17</code>
+      </Table>
+      <Table diffgr:id="Table40" msdata:rowOrder="39">
+        <oname>ଚମ୍ପୁଆ ୟୁ: ନଂ:4</oname>
+        <code>16</code>
+      </Table>
+      <Table diffgr:id="Table41" msdata:rowOrder="40">
+        <oname>ଚିମିଳା</oname>
+        <code>18</code>
+      </Table>
+      <Table diffgr:id="Table42" msdata:rowOrder="41">
+        <oname>ଚିଲିକାପସି</oname>
+        <code>162</code>
+      </Table>
+      <Table diffgr:id="Table43" msdata:rowOrder="42">
+        <oname>ଜଗନ୍ନାଥପୁର</oname>
+        <code>20</code>
+      </Table>
+      <Table diffgr:id="Table44" msdata:rowOrder="43">
+        <oname>ଜଜପଶି</oname>
+        <code>163</code>
+      </Table>
+      <Table diffgr:id="Table45" msdata:rowOrder="44">
+        <oname>ଜମପ୍ରସ୍ଥ ଓ ଜମଦଲକ</oname>
+        <code>23</code>
+      </Table>
+      <Table diffgr:id="Table46" msdata:rowOrder="45">
+        <oname>ଜାଲି</oname>
+        <code>164</code>
+      </Table>
+      <Table diffgr:id="Table47" msdata:rowOrder="46">
+        <oname>ଜ୍ୟୋତିପୁର</oname>
+        <code>165</code>
+      </Table>
+      <Table diffgr:id="Table48" msdata:rowOrder="47">
+        <oname>ଜଡ଼ିପଦା</oname>
+        <code>19</code>
+      </Table>
+      <Table diffgr:id="Table49" msdata:rowOrder="48">
+        <oname>ଜୟନ୍ତନା ପୁର</oname>
+        <code>22</code>
+      </Table>
+      <Table diffgr:id="Table50" msdata:rowOrder="49">
+        <oname>ଜୟମଙ୍ଗଳପୁର</oname>
+        <code>21</code>
+      </Table>
+      <Table diffgr:id="Table51" msdata:rowOrder="50">
+        <oname>ଟାଙ୍ଗର ବନ୍ତଳା</oname>
+        <code>167</code>
+      </Table>
+      <Table diffgr:id="Table52" msdata:rowOrder="51">
+        <oname>ଟାଙ୍ଗରନାଳି</oname>
+        <code>168</code>
+      </Table>
+      <Table diffgr:id="Table53" msdata:rowOrder="52">
+        <oname>ଟାଙ୍ଗରପଡା</oname>
+        <code>166</code>
+      </Table>
+      <Table diffgr:id="Table54" msdata:rowOrder="53">
+        <oname>ଟିଆଁସିପଶି</oname>
+        <code>169</code>
+      </Table>
+      <Table diffgr:id="Table55" msdata:rowOrder="54">
+        <oname>ଟୁଣୁଟୁଣା</oname>
+        <code>111</code>
+      </Table>
+      <Table diffgr:id="Table56" msdata:rowOrder="55">
+        <oname>ଟୋଲକ ନଣ୍ଡା</oname>
+        <code>112</code>
+      </Table>
+      <Table diffgr:id="Table57" msdata:rowOrder="56">
+        <oname>ଡୁରୁ କୁଳିଆ</oname>
+        <code>113</code>
+      </Table>
+      <Table diffgr:id="Table58" msdata:rowOrder="57">
+        <oname>ତଡୁଆ ବାହାଳ</oname>
+        <code>27</code>
+      </Table>
+      <Table diffgr:id="Table59" msdata:rowOrder="58">
+        <oname>ତେନ୍ତଳା</oname>
+        <code>28</code>
+      </Table>
+      <Table diffgr:id="Table60" msdata:rowOrder="59">
+        <oname>ଦୋଳିତା</oname>
+        <code>29</code>
+      </Table>
+      <Table diffgr:id="Table61" msdata:rowOrder="60">
+        <oname>ନଅକଅଁଳେଇ</oname>
+        <code>172</code>
+      </Table>
+      <Table diffgr:id="Table62" msdata:rowOrder="61">
+        <oname>ନନ୍ଦପୁର</oname>
+        <code>171</code>
+      </Table>
+      <Table diffgr:id="Table63" msdata:rowOrder="62">
+        <oname>ନାରାୟଣପାଟ</oname>
+        <code>170</code>
+      </Table>
+      <Table diffgr:id="Table64" msdata:rowOrder="63">
+        <oname>ନିଶାଗଡିଆ</oname>
+        <code>176</code>
+      </Table>
+      <Table diffgr:id="Table65" msdata:rowOrder="64">
+        <oname>ନିଶ୍ଚିନ୍ତପୁର</oname>
+        <code>175</code>
+      </Table>
+      <Table diffgr:id="Table66" msdata:rowOrder="65">
+        <oname>ନୂଆଗାଁ</oname>
+        <code>173</code>
+      </Table>
+      <Table diffgr:id="Table67" msdata:rowOrder="66">
+        <oname>ନୂଆ କ୅ର୍ଷ୍ଣପୁର</oname>
+        <code>244</code>
+      </Table>
+      <Table diffgr:id="Table68" msdata:rowOrder="67">
+        <oname>ନେଉଣ୍ଡି</oname>
+        <code>174</code>
+      </Table>
+      <Table diffgr:id="Table69" msdata:rowOrder="68">
+        <oname>ନୟାବନ୍ଧ</oname>
+        <code>30</code>
+      </Table>
+      <Table diffgr:id="Table70" msdata:rowOrder="69">
+        <oname>ପଡୁଆ</oname>
+        <code>178</code>
+      </Table>
+      <Table diffgr:id="Table71" msdata:rowOrder="70">
+        <oname>ପତଳା</oname>
+        <code>32</code>
+      </Table>
+      <Table diffgr:id="Table72" msdata:rowOrder="71">
+        <oname>ପଦ୍ମପୁର</oname>
+        <code>177</code>
+      </Table>
+      <Table diffgr:id="Table73" msdata:rowOrder="72">
+        <oname>ପର୍ଶଳା</oname>
+        <code>33</code>
+      </Table>
+      <Table diffgr:id="Table74" msdata:rowOrder="73">
+        <oname>ପଳସା</oname>
+        <code>95</code>
+      </Table>
+      <Table diffgr:id="Table75" msdata:rowOrder="74">
+        <oname>ପାନପୋଷ</oname>
+        <code>26</code>
+      </Table>
+      <Table diffgr:id="Table76" msdata:rowOrder="75">
+        <oname>ପାରୁଡିପସି</oname>
+        <code>180</code>
+      </Table>
+      <Table diffgr:id="Table77" msdata:rowOrder="76">
+        <oname>ପାହାଡଭଙ୍ଗା</oname>
+        <code>179</code>
+      </Table>
+      <Table diffgr:id="Table78" msdata:rowOrder="77">
+        <oname>ପୁରସ୍ତମ ପୁର</oname>
+        <code>245</code>
+      </Table>
+      <Table diffgr:id="Table79" msdata:rowOrder="78">
+        <oname>ପୁର଼ୁଣା କୃର୍ଷ୍ଣପୁର</oname>
+        <code>246</code>
+      </Table>
+      <Table diffgr:id="Table80" msdata:rowOrder="79">
+        <oname>ପୋଖରୀଆ</oname>
+        <code>181</code>
+      </Table>
+      <Table diffgr:id="Table81" msdata:rowOrder="80">
+        <oname>ପ୍ରତାପପସି</oname>
+        <code>34</code>
+      </Table>
+      <Table diffgr:id="Table82" msdata:rowOrder="81">
+        <oname>ଫୁଲକଅଁଳେଇ</oname>
+        <code>182</code>
+      </Table>
+      <Table diffgr:id="Table83" msdata:rowOrder="82">
+        <oname>ବଂଶୀପଶି</oname>
+        <code>117</code>
+      </Table>
+      <Table diffgr:id="Table84" msdata:rowOrder="83">
+        <oname>ବଡପଦା</oname>
+        <code>184</code>
+      </Table>
+      <Table diffgr:id="Table85" msdata:rowOrder="84">
+        <oname>ବଣକାଟି</oname>
+        <code>183</code>
+      </Table>
+      <Table diffgr:id="Table86" msdata:rowOrder="85">
+        <oname>ବନକିଆ</oname>
+        <code>187</code>
+      </Table>
+      <Table diffgr:id="Table87" msdata:rowOrder="86">
+        <oname>ବର୍ଦ୍ଧନା</oname>
+        <code>185</code>
+      </Table>
+      <Table diffgr:id="Table88" msdata:rowOrder="87">
+        <oname>ବଳଭଦ୍ର ପୁର</oname>
+        <code>115</code>
+      </Table>
+      <Table diffgr:id="Table89" msdata:rowOrder="88">
+        <oname>ବଳା</oname>
+        <code>186</code>
+      </Table>
+      <Table diffgr:id="Table90" msdata:rowOrder="89">
+        <oname>ବସିରା</oname>
+        <code>36</code>
+      </Table>
+      <Table diffgr:id="Table91" msdata:rowOrder="90">
+        <oname>ବାଉଟିଆପଦା</oname>
+        <code>188</code>
+      </Table>
+      <Table diffgr:id="Table92" msdata:rowOrder="91">
+        <oname>ବାଙ୍କ</oname>
+        <code>39</code>
+      </Table>
+      <Table diffgr:id="Table93" msdata:rowOrder="92">
+        <oname>ବାଙ୍କିଆ</oname>
+        <code>190</code>
+      </Table>
+      <Table diffgr:id="Table94" msdata:rowOrder="93">
+        <oname>ବାଙ୍ଗୁରିପସି</oname>
+        <code>192</code>
+      </Table>
+      <Table diffgr:id="Table95" msdata:rowOrder="94">
+        <oname>ବାଲିପଶି</oname>
+        <code>191</code>
+      </Table>
+      <Table diffgr:id="Table96" msdata:rowOrder="95">
+        <oname>ବାଲେଶ୍ଵର</oname>
+        <code>119</code>
+      </Table>
+      <Table diffgr:id="Table97" msdata:rowOrder="96">
+        <oname>ବାସୁଦେବ ପୁର</oname>
+        <code>189</code>
+      </Table>
+      <Table diffgr:id="Table98" msdata:rowOrder="97">
+        <oname>ବାସୁଦେବପୁର</oname>
+        <code>37</code>
+      </Table>
+      <Table diffgr:id="Table99" msdata:rowOrder="98">
+        <oname>ବିଦ୍ୟାଧର ପୁର</oname>
+        <code>125</code>
+      </Table>
+      <Table diffgr:id="Table100" msdata:rowOrder="99">
+        <oname>ବିରକୁଆଁ (କ)</oname>
+        <code>194</code>
+      </Table>
+      <Table diffgr:id="Table101" msdata:rowOrder="100">
+        <oname>ବିରକୁଆଁ (ଖ)</oname>
+        <code>195</code>
+      </Table>
+      <Table diffgr:id="Table102" msdata:rowOrder="101">
+        <oname>ବିଷ୍ଣୁପୁର</oname>
+        <code>123</code>
+      </Table>
+      <Table diffgr:id="Table103" msdata:rowOrder="102">
+        <oname>ବୀରଧନୁର୍ଜଏ ନାରାୟଣପୁର ଶାସନ ୟୁ.ନଂ5</oname>
+        <code>38</code>
+      </Table>
+      <Table diffgr:id="Table104" msdata:rowOrder="103">
+        <oname>ବୁଢିମରା</oname>
+        <code>193</code>
+      </Table>
+      <Table diffgr:id="Table105" msdata:rowOrder="104">
+        <oname>ବ୍ରହ୍ମପୁର</oname>
+        <code>126</code>
+      </Table>
+      <Table diffgr:id="Table106" msdata:rowOrder="105">
+        <oname>ବଡ଼ନଇ</oname>
+        <code>116</code>
+      </Table>
+      <Table diffgr:id="Table107" msdata:rowOrder="106">
+        <oname>ଭଣ୍ଡା</oname>
+        <code>196</code>
+      </Table>
+      <Table diffgr:id="Table108" msdata:rowOrder="107">
+        <oname>ଭିମପୁର</oname>
+        <code>197</code>
+      </Table>
+      <Table diffgr:id="Table109" msdata:rowOrder="108">
+        <oname>ଭୋଦପଶି</oname>
+        <code>198</code>
+      </Table>
+      <Table diffgr:id="Table110" msdata:rowOrder="109">
+        <oname>ମଉଦି</oname>
+        <code>202</code>
+      </Table>
+      <Table diffgr:id="Table111" msdata:rowOrder="110">
+        <oname>ମକୁନ୍ଦପୁର</oname>
+        <code>41</code>
+      </Table>
+      <Table diffgr:id="Table112" msdata:rowOrder="111">
+        <oname>ମଙ୍ଗଳପୁର</oname>
+        <code>42</code>
+      </Table>
+      <Table diffgr:id="Table113" msdata:rowOrder="112">
+        <oname>ମଙ୍ଗଳପୁର</oname>
+        <code>199</code>
+      </Table>
+      <Table diffgr:id="Table114" msdata:rowOrder="113">
+        <oname>ମଥୁରାପୁର</oname>
+        <code>43</code>
+      </Table>
+      <Table diffgr:id="Table115" msdata:rowOrder="114">
+        <oname>ମହେଶ୍ଵର ପୁର</oname>
+        <code>40</code>
+      </Table>
+      <Table diffgr:id="Table116" msdata:rowOrder="115">
+        <oname>ମାଳିପସି</oname>
+        <code>200</code>
+      </Table>
+      <Table diffgr:id="Table117" msdata:rowOrder="116">
+        <oname>ମିରିଗ ସିଙ୍ଗା</oname>
+        <code>247</code>
+      </Table>
+      <Table diffgr:id="Table118" msdata:rowOrder="117">
+        <oname>ମ୍ୟାକମିଲାନ ପୁର</oname>
+        <code>132</code>
+      </Table>
+      <Table diffgr:id="Table119" msdata:rowOrder="118">
+        <oname>ଯମୁନା ପସି</oname>
+        <code>110</code>
+      </Table>
+      <Table diffgr:id="Table120" msdata:rowOrder="119">
+        <oname>ଯୋଡା ପୋଖରୀ</oname>
+        <code>25</code>
+      </Table>
+      <Table diffgr:id="Table121" msdata:rowOrder="120">
+        <oname>ରଙ୍ଗାମାଟିଆ</oname>
+        <code>203</code>
+      </Table>
+      <Table diffgr:id="Table122" msdata:rowOrder="121">
+        <oname>ରଜିଆ</oname>
+        <code>44</code>
+      </Table>
+      <Table diffgr:id="Table123" msdata:rowOrder="122">
+        <oname>ରରୁଆଁଗୋଡା</oname>
+        <code>208</code>
+      </Table>
+      <Table diffgr:id="Table124" msdata:rowOrder="123">
+        <oname>ରାଇଗୁଡ଼ି</oname>
+        <code>134</code>
+      </Table>
+      <Table diffgr:id="Table125" msdata:rowOrder="124">
+        <oname>ରାଣୀପୁର</oname>
+        <code>135</code>
+      </Table>
+      <Table diffgr:id="Table126" msdata:rowOrder="125">
+        <oname>ରାମଚନ୍ଦ୍ର ପୁର</oname>
+        <code>45</code>
+      </Table>
+      <Table diffgr:id="Table127" msdata:rowOrder="126">
+        <oname>ରାମଲା ୟୁ.ନଂ.6</oname>
+        <code>46</code>
+      </Table>
+      <Table diffgr:id="Table128" msdata:rowOrder="127">
+        <oname>ରିମୁଳି</oname>
+        <code>47</code>
+      </Table>
+      <Table diffgr:id="Table129" msdata:rowOrder="128">
+        <oname>ରୂପାକୁଣ୍ଡି</oname>
+        <code>205</code>
+      </Table>
+      <Table diffgr:id="Table130" msdata:rowOrder="129">
+        <oname>ରେଙ୍ଗାଳଗୋଡା</oname>
+        <code>207</code>
+      </Table>
+      <Table diffgr:id="Table131" msdata:rowOrder="130">
+        <oname>ରେଙ୍ଗାଳବେଡା</oname>
+        <code>206</code>
+      </Table>
+      <Table diffgr:id="Table132" msdata:rowOrder="131">
+        <oname>ଲକ୍ଷ୍ମୀପସି</oname>
+        <code>137</code>
+      </Table>
+      <Table diffgr:id="Table133" msdata:rowOrder="132">
+        <oname>ଶଙ୍କର ପୁର</oname>
+        <code>13</code>
+      </Table>
+      <Table diffgr:id="Table134" msdata:rowOrder="133">
+        <oname>ଶଶାଙ୍ଗ</oname>
+        <code>50</code>
+      </Table>
+      <Table diffgr:id="Table135" msdata:rowOrder="134">
+        <oname>ଶିରିକୁଆଁ</oname>
+        <code>210</code>
+      </Table>
+      <Table diffgr:id="Table136" msdata:rowOrder="135">
+        <oname>ଶୀରପୁର ୟୁ.ନଂ.2</oname>
+        <code>53</code>
+      </Table>
+      <Table diffgr:id="Table137" msdata:rowOrder="136">
+        <oname>ଶ୍ରୀଧରପୁର</oname>
+        <code>48</code>
+      </Table>
+      <Table diffgr:id="Table138" msdata:rowOrder="137">
+        <oname>ସଡଙ୍ଗି</oname>
+        <code>209</code>
+      </Table>
+      <Table diffgr:id="Table139" msdata:rowOrder="138">
+        <oname>ସରାସପଶି</oname>
+        <code>49</code>
+      </Table>
+      <Table diffgr:id="Table140" msdata:rowOrder="139">
+        <oname>ସରେଇ</oname>
+        <code>141</code>
+      </Table>
+      <Table diffgr:id="Table141" msdata:rowOrder="140">
+        <oname>ସାତହଳିଆ</oname>
+        <code>51</code>
+      </Table>
+      <Table diffgr:id="Table142" msdata:rowOrder="141">
+        <oname>ସାନନଇ (କ)</oname>
+        <code>139</code>
+      </Table>
+      <Table diffgr:id="Table143" msdata:rowOrder="142">
+        <oname>ସାନନଇ (ଖ)</oname>
+        <code>140</code>
+      </Table>
+      <Table diffgr:id="Table144" msdata:rowOrder="143">
+        <oname>ସିଜୁକଳା</oname>
+        <code>52</code>
+      </Table>
+      <Table diffgr:id="Table145" msdata:rowOrder="144">
+        <oname>ସିଲିପୁଞ୍ଜି</oname>
+        <code>142</code>
+      </Table>
+      <Table diffgr:id="Table146" msdata:rowOrder="145">
+        <oname>ସୁନାପଶି</oname>
+        <code>54</code>
+      </Table>
+      <Table diffgr:id="Table147" msdata:rowOrder="146">
+        <oname>ସୁନାପସି</oname>
+        <code>213</code>
+      </Table>
+      <Table diffgr:id="Table148" msdata:rowOrder="147">
+        <oname>ସୁନାରୀପଶି</oname>
+        <code>212</code>
+      </Table>
+      <Table diffgr:id="Table149" msdata:rowOrder="148">
+        <oname>ସୁଭଦ୍ରାଦେଇପୁର</oname>
+        <code>211</code>
+      </Table>
+      <Table diffgr:id="Table150" msdata:rowOrder="149">
+        <oname>ହୁଞ୍ଜପସି</oname>
+        <code>55</code>
+      </Table>
+      <Table diffgr:id="Table151" msdata:rowOrder="150">
+        <oname>ହୃଦୁରାମ ପୁର</oname>
+        <code>214</code>
+      </Table>
+    </NewDataSet>
+  </diffgr:diffgram>
+</DataSet>
