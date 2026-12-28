@@ -2,7 +2,7 @@
 
 A single web page (in `docs/`) that shows and prints outline maps of Champua tahasil and its 7 RI circles, from A4 to flex size.
 
-- **Try it here:** `cd docs && python3 -m http.server 8791`, then open http://127.0.0.1:8791
+- **Try it here:** `cd docs && python3 -m http.server 8791`, then open http://127.0.0.1:8791/map.html
 - **Correct an office position:** add `"lat": 22.0, "lng": 85.6` to it in `offices.json`, then run `python3 tools/build_data.py` (needs `pip install shapely`).
 - **Sources (28 Dec 2026), saved in `source/`:** boundaries, roads, rivers and assembly boundary from Odisha 4K GEO (ORSAC); villages in each RI circle from Bhunaksha; village names from Bhulekh. No owner or tenant data.
 - 4K GEO has no Bhimpur circle, so circle outlines are made by joining villages as Bhunaksha groups them.
@@ -11,8 +11,10 @@ A single web page (in `docs/`) that shows and prints outline maps of Champua tah
 
 ## Land Search (Beta)
 
-`docs/search.html` searches land records by khata, plot, owner name or map, for any village in Odisha. The visitor's browser reads Bhulekh and 4K GEO directly; this site stores nothing.
+The map is the second page, `docs/map.html`. Old links still work: `search.html` and map links like `/#area=…` forward to the right page.
 
-- **Change it:** edit `search/`, then `npm install` (first time) and `npm run build`. This remakes `docs/search.js` and `docs/search.css`; never edit those two by hand. Raise the `?18` numbers in both HTML pages so visitors get the new files.
+`docs/index.html`, the first page of the site, searches land records by khata, plot, owner name or map, for any village in Odisha. The visitor's browser reads Bhulekh and 4K GEO directly; this site stores nothing.
+
+- **Change it:** edit `search/`, then `npm install` (first time) and `npm run build`. This remakes `docs/search.js` and `docs/search.css`; never edit those two by hand. Raise the `?19` numbers in both HTML pages so visitors get the new files.
 - `search/lib/` is a copy of the RI portal's search code, so a fix made there must be copied here too.
 - **Test without real records:** copy `test/search-stub.js` into `docs/` for a moment and load it from the browser console. It gives made-up owners. Do not publish it.
