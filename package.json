@@ -1,0 +1,8 @@
+{
+  "name": "champua-map",
+  "private": true,
+  "scripts": {
+    "build": "esbuild search/main.ts --bundle --minify --target=es2022 --loader:.png=dataurl --outfile=docs/search.js"
+  },
+  "devDependencies": { "esbuild": "0.25.12", "leaflet": "1.9.4" }
+}

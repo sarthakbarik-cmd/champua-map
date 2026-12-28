@@ -8,3 +8,11 @@ A single web page (in `docs/`) that shows and prints outline maps of Champua tah
 - 4K GEO has no Bhimpur circle, so circle outlines are made by joining villages as Bhunaksha groups them.
 - Some English village names were corrected by hand to match the Odia name: see `NAME` in `tools/build_data.py`.
 - For reference only; not a legal boundary.
+
+## Land Search (Beta)
+
+`docs/search.html` searches land records by owner name, khata, plot or map, for any village in Odisha. The visitor's browser reads Bhulekh and 4K GEO directly; this site stores nothing.
+
+- **Change it:** edit `search/`, then `npm install` (first time) and `npm run build`. This remakes `docs/search.js` and `docs/search.css`; never edit those two by hand. Raise the `?15` numbers in both HTML pages so visitors get the new files.
+- `search/lib/` is a copy of the RI portal's search code, so a fix made there must be copied here too.
+- **Test without real records:** copy `test/search-stub.js` into `docs/` for a moment and load it from the browser console. It gives made-up owners. Do not publish it.
