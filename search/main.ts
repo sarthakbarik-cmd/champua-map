@@ -101,10 +101,10 @@ function villagePicker() {
   const open = (q: string) => {
     found = q ? villages.map(v => ({ v, s: matchScore(q, v[1]) })).filter(x => x.s).sort((a, b) => b.s - a.s).map(x => x.v) : villages;
     at = q && found.length ? 0 : -1;
-    list.replaceChildren(...(found.length ? found.map((v, i) => h('li', { id: `vo${i}`, role: 'option', onmousedown: (e: Event) => { e.preventDefault(); choose(v); } }, label(v[1]))) : [h('li', { class: 'none' }, t('No village with this name', 'ଏହି ନାମର ଗ୍ରାମ ନାହିଁ'))]));
+    list.replaceChildren(...(found.length ? found.map((v, i) => h('li', { id: `vo${i}`, role: 'option', onmousedown: (e: Event) => { e.preventDefault(); input.blur(); choose(v); } }, label(v[1]))) : [h('li', { class: 'none' }, t('No village with this name', 'ଏହି ନାମର ଗ୍ରାମ ନାହିଁ'))]));
     list.hidden = false; input.setAttribute('aria-expanded', 'true'); mark();
   };
-  input.addEventListener('focus', () => { input.select(); open(''); });
+  input.addEventListener('focus', () => input.select());   // opens on click, typing or arrow keys, not when the page itself puts the cursor back
   input.addEventListener('click', () => { if (list.hidden) open(''); });
   input.addEventListener('input', () => open(input.value.trim()));
   input.addEventListener('blur', () => { close(); const n = villages.find(v => v[0] === place.v); input.value = n ? label(n[1]) : ''; });

@@ -13,6 +13,6 @@ A single web page (in `docs/`) that shows and prints outline maps of Champua tah
 
 `docs/search.html` searches land records by khata, plot, owner name or map, for any village in Odisha. The visitor's browser reads Bhulekh and 4K GEO directly; this site stores nothing.
 
-- **Change it:** edit `search/`, then `npm install` (first time) and `npm run build`. This remakes `docs/search.js` and `docs/search.css`; never edit those two by hand. Raise the `?17` numbers in both HTML pages so visitors get the new files.
+- **Change it:** edit `search/`, then `npm install` (first time) and `npm run build`. This remakes `docs/search.js` and `docs/search.css`; never edit those two by hand. Raise the `?18` numbers in both HTML pages so visitors get the new files.
 - `search/lib/` is a copy of the RI portal's search code, so a fix made there must be copied here too.
 - **Test without real records:** copy `test/search-stub.js` into `docs/` for a moment and load it from the browser console. It gives made-up owners. Do not publish it.
