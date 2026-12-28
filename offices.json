@@ -1,5 +1,5 @@
 {
-  "_help": "Office positions. 'village' is the Bhulekh village code the mark is placed in. When an office is confirmed, set confirmed to true and add lat and lng, then run tools/build_data.py.",
+  "_help": "Office positions. 'village' is the Bhulekh village code the mark is placed in (checked by the user on 28 Dec 2026). For an exact spot add lat and lng, then run tools/build_data.py.",
   "ri": {
     "1": {"village": 16}, "4": {"village": 165}, "6": {"village": 18}, "7": {"village": 47},
     "8": {"village": 94}, "9": {"village": 196}, "10": {"village": 197}

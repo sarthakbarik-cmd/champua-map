@@ -1,7 +1,7 @@
 """Builds docs/data.js from the saved source files and offices.json. Needs: pip install shapely"""
 import json, re, math, html, unicodedata, collections, pathlib
 from shapely.geometry import shape, Point, Polygon
-from shapely.ops import unary_union, transform
+from shapely.ops import unary_union, transform, linemerge
 from shapely.validation import make_valid
 R = pathlib.Path(__file__).resolve().parent.parent
 feats = lambda n: json.loads((R/'source'/n).read_text())['features']
@@ -14,7 +14,7 @@ xy = lambda x, y, z=None: ((x-LON0)*MLON, (LAT0-y)*MLAT)
 geom = lambda f: make_valid(transform(lambda x, y, z=None: xy(x, y), make_valid(shape(f['geometry'])))).buffer(0)
 
 CIRCLES = {1: 'Champua', 4: 'Jyotipur', 6: 'Chimila', 7: 'Rimuli', 8: 'Karanjia', 9: 'Bhanda', 10: 'Bhimpur'}
-COLOUR = {1: '#f6d9a8', 4: '#cfe3f5', 6: '#d5ebcf', 7: '#f3cfd6', 8: '#e2d5f0', 9: '#fbf0b2', 10: '#cdeae6'}
+COLOUR = {1: '#74bd7c', 4: '#a3d39a', 6: '#d6b8da', 7: '#bdc078', 8: '#d3e36c', 9: '#8dbbe0', 10: '#f2c57c'}
 NAME = {12: 'Gudhuli (Unit 1)', 16: 'Champua (Unit 4)', 23: 'Jamaprastha Jamadalaka', 27: 'Taduabahal', 35: 'Anandapur alias Panchapokharia (Unit 3)',
         38: 'Biradhanurjaya Narayanpur Sasan (Unit 5)', 46: 'Ramala (Unit 6)', 53: 'Shirapur (Unit 2)', 208: 'Raruangoda',
         37: 'Basudevpur', 40: 'Maheshwarpur', 32: 'Patala', 158: 'Khuntapada', 214: 'Hruduramapur', 126: 'Brahmapur', 244: 'Nua Krushnapur'}
@@ -59,6 +59,44 @@ def path(g, tol=2):
     return o
 box = lambda g: [round(v) for v in g.bounds]
 
+def lines(g, tol=4):
+    """Path for lines, longest pieces first; tiny leftovers from clipping are dropped."""
+    o = ''
+    for l in sorted((l for l in getattr(g, 'geoms', [g]) if l.geom_type == 'LineString' and l.length > 30), key=lambda l: -l.length):
+        pts = [(round(x), round(y)) for x, y in l.simplify(tol).coords]
+        o += 'M%d %dl' % pts[0] + ' '.join('%d %d' % (b[0]-a[0], b[1]-a[1]) for a, b in zip(pts, pts[1:]))
+    return o
+def along(g, area, step=350):
+    """Points along a line or river inside an area, from the middle outwards, for placing its name."""
+    g = g.intersection(area.buffer(150)); ls = [l for l in getattr(g, 'geoms', [g]) if l.length > 600]
+    pts = [l.interpolate(d) for l in ls for d in range(0, int(l.length), step)]
+    if not pts: return []
+    cx, cy = sum(p.x for p in pts)/len(pts), sum(p.y for p in pts)/len(pts)
+    return [[round(p.x), round(p.y)] for p in sorted(pts, key=lambda p: math.hypot(p.x-cx, p.y-cy))[:45]]
+line = lambda f: transform(lambda x, y, z=None: xy(x, y), shape(f['geometry']))
+KIND = {'NH': 'nh', 'SH': 'major', 'PW': 'major', 'RD': 'other', 'PM': 'other', 'MY': 'other'}   # 4K GEO current_road_code
+road = collections.defaultdict(list)
+for f in feats('roads_4kgeo.json'): road[KIND[f['properties']['current_road_code']]].append(line(f))
+merged = lambda gs: (lambda g: linemerge(g) if g.geom_type == 'MultiLineString' else g)(unary_union(gs))
+road = {k: merged(v) for k, v in road.items()}
+river = collections.defaultdict(list)
+for f in feats('rivers_4kgeo.json'): river[f['properties']['name'].strip()].append(geom(f))
+river = {k: unary_union(v) for k, v in river.items()}
+patna = next(geom(f) for f in feats('assembly_4kgeo.json') if f['properties']['ac_name'] == 'Patna')
+assembly = patna.boundary.intersection(T.buffer(-90)); assembly = linemerge(assembly) if assembly.geom_type == 'MultiLineString' else assembly
+RIVERS = {'BAITARANI RIVER': ('Baitarani River', 'ବୈତରଣୀ ନଦୀ'), 'ARDEI NADI': ('Ardei River', 'ଅରଡ଼େଇ ନଦୀ'), 'MERMEDA NADI': ('Mermeda River', 'ମର୍ମଦା ନଦୀ')}
+# NH-20 runs north-south; NH-520 leaves it at Rimuli towards the west
+rim = Point(max(vill[47]['g'].bounds[0], 0), 0); nh = road['nh']
+parts = [l for l in getattr(nh, 'geoms', [nh])]
+def is520(l): m = l.interpolate(.5, True); near = Point(*xy(85.52, 22.0)); return m.distance(near) < 9500 and m.x < 9000
+NHS = {'NH-520': unary_union([l for l in parts if is520(l)]), 'NH-20': unary_union([l for l in parts if not is520(l)])}
+# Places the main roads lead to, as on the tahasil's earlier wall map: name, road, rough lon/lat of the crossing
+EXITS = [(('Jaintgarh|(Jharkhand)', 'ଜୟନ୍ତଗଡ଼|(ଝାଡ଼ଖଣ୍ଡ)'), 'nh', (85.665, 22.075)), (('Joda', 'ଯୋଡ଼ା'), 'major', (85.545, 22.03)), (('Ukhunda', 'ଉଖୁଣ୍ଡା'), 'major', (85.673, 21.935))]
+def crossing(kind, at):
+    pts = road[kind].intersection(T.boundary); p = min(getattr(pts, 'geoms', [pts]), key=lambda q: q.distance(Point(*xy(*at)))); return p
+EXITS = [(n, crossing(k, at)) for n, k, at in EXITS]
+for n, p in EXITS: print('exit', n[0], round(p.x), round(p.y))
+
 def neighbours(S, others):
     """Walk the outer edge; at each step look outwards for the first area that is not forest or itself."""
     found = collections.defaultdict(list); step = 200; whole = S.equals(T)
@@ -102,7 +140,10 @@ for key, S in [('T', T)] + [(str(c), C[c]) for c in CIRCLES]:
     nb = neighbours(S, others); print(key, [(label(n['k'])[0], n['n']) for n in nb])
     holes = unary_union([Polygon(h) for p in getattr(S, 'geoms', [S]) for h in p.interiors])
     near = FOR if key == 'T' else FOR.intersection(holes).buffer(0)   # outside a circle only names are shown
-    maps[key] = dict(box=box(S), forest=path(near), nb=[dict(en=label(n['k'])[0], od=label(n['k'])[1], p=n['p']) for n in nb])
+    ex = [dict(en=n[0], od=n[1], p=[[round(p.x), round(p.y)]]) for n, p in EXITS if S.distance(p) < 250]
+    nhn = [dict(t=k, p=along(g, S.buffer(-250))) for k, g in NHS.items()]
+    rv = [dict(en=n[0], od=n[1], p=along(river[k].buffer(0).boundary, S)) for k, n in RIVERS.items()]
+    maps[key] = dict(ex=ex, nh=[n for n in nhn if n['p']], rv=[r for r in rv if len(r['p']) > 3], water=path(unary_union(list(river.values())).intersection(S.buffer(220)), 4), box=box(S), forest=path(near), nb=[dict(en=label(n['k'])[0], od=label(n['k'])[1], n=n['n'], p=n['p']) for n in nb])
 
 offices = json.loads((R/'offices.json').read_text())
 def place(o):
@@ -113,8 +154,9 @@ data = dict(
     maps=maps, tahasil=path(T), hole=[round(hole.centroid.x), round(hole.centroid.y)],
     circles={c: dict(en=CIRCLES[c], od=circle_or[c], col=COLOUR[c], d=path(C[c])) for c in CIRCLES},
     villages=[dict(c=k, en=v['en'], od=bhulekh[k], ci=circle_of[k][0], gp=v['gp'], d=path(v['g']), b=box(v['g'])) for k, v in sorted(vill.items())],
-    gps=[path(join(g)) for g in gps.values()],
-    ri=[dict(ci=int(c), at=place(o), ok=bool(o.get('confirmed'))) for c, o in offices['ri'].items()],
-    gp=[dict(en=o['en'], od=o['or'], ci=circle_of[o['village']][0], at=place(o), ok=bool(o.get('confirmed'))) for o in offices['gp']])
+    gps=[path(join(g)) for g in gps.values()], assembly=lines(assembly),
+    roads={k: lines(g.intersection(T)) for k, g in road.items()},
+    ri=[dict(ci=int(c), at=place(o)) for c, o in offices['ri'].items()],
+    gp=[dict(en=o['en'], od=o['or'], ci=circle_of[o['village']][0], at=place(o)) for o in offices['gp']])
 (R/'docs/data.js').write_text('window.MAP='+json.dumps(data, ensure_ascii=False, separators=(',', ':'))+';\n')
 print('data.js', (R/'docs/data.js').stat().st_size//1024, 'KB; village km2', round(sum(v['g'].area for v in vill.values())/1e6, 1))
