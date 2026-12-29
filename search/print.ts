@@ -87,12 +87,12 @@ export function openPrint(input: PrintInput, onClose: () => void) {
 
   function mapArt(k: number, W: number, most: number) {
     const near = around.filter(x => x.gap <= choice.near || x.gap < 1), core = [main, ...touching()], all = boxOf(core.flatMap(s => [[s.box[0], s.box[1]], [s.box[2], s.box[3]]]));
-    const wide = boxOf([main, ...near.map(x => x.s)].flatMap(s => [[s.box[0], s.box[1]], [s.box[2], s.box[3]]])), rose = 24;
+    const wide = boxOf([main, ...near.map(x => x.s)].flatMap(s => [[s.box[0], s.box[1]], [s.box[2], s.box[3]]])), rose = 24, pad = choice.near ? 10 : 6;
     // Fit the plots that matter; when they are too long for the paper (roads, rivers), keep the chosen plot in the middle
     const fit = (lo: number, hi: number, room: number) => (hi - lo) * k <= room ? (lo + hi) / 2 : 0;
-    const H = Math.min(most, Math.max(80, ((wide[3] - wide[1]) * k <= most - 10 ? wide[3] - wide[1] : all[3] - all[1]) * k + 10));
-    const box = (wide[2] - wide[0]) * k <= W - rose - 8 && (wide[3] - wide[1]) * k <= H - 6 ? wide : all;
-    const room = (box[2] - box[0]) * k <= W - rose - 8 ? W - rose : W, cx = fit(box[0], box[2], room - 6), cy = fit(box[1], box[3], H - 6);
+    const H = Math.min(most, Math.max(choice.near ? 80 : 45, ((wide[3] - wide[1]) * k <= most - pad ? wide[3] - wide[1] : all[3] - all[1]) * k + pad));
+    const box = (wide[2] - wide[0]) * k <= W - rose - 8 && (wide[3] - wide[1]) * k <= H - pad + .01 ? wide : all;
+    const room = (box[2] - box[0]) * k <= W - rose - 8 ? W - rose : W, cx = fit(box[0], box[2], room - 6), cy = fit(box[1], box[3], H - pad + .01);
     const X = (x: number) => (x - cx) * k + room / 2, Y = (y: number) => H / 2 - (y - cy) * k, view: Shape['box'] = [cx - room / 2 / k, cy - H / 2 / k, cx + (W - room / 2) / k, cy + H / 2 / k];
     const layer = [...near.map(x => ({ s: x.s, z: x.gap < 1 ? 1 : 0 })), { s: main, z: 2 }].sort((a, c) => a.z - c.z), id = 'printclip';
     const path = ({ s, z }: { s: Shape; z: number }) => svg('path', { d: s.rings.map(r => `M${r.map(([x, y]) => `${X(x).toFixed(3)} ${Y(y).toFixed(3)}`).join('L')}Z`).join(''), fill: FILL[z], 'fill-rule': 'evenodd', stroke: GREY[z], 'stroke-width': [.1, .2, .35][z], 'stroke-linejoin': 'round', ...(z === 2 ? { 'data-main': 1 } : {}) });
@@ -124,16 +124,18 @@ export function openPrint(input: PrintInput, onClose: () => void) {
   }
 
   const chunks = <T,>(list: T[], n: number) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => ({ from: i * n, items: list.slice(i * n, (i + 1) * n) }));
-  const names = (list: string[], from = 0) => h('ol', { class: 'ptenants', start: from + 1, lang: 'or' }, ...list.map(x => h('li', {}, x)));
+  const names = (list: string[], from = 0) => h('span', { lang: 'or' }, list.map((x, i) => list.length + from > 1 ? `${from + i + 1}) ${x}` : x).join('; '));
   function boundaryRows() {
     const cell = (x: Child, or = false) => h('td', { lang: or ? 'or' : null }, x), rows: HTMLElement[] = [], n = (choice.others ? 3 : 0) + (choice.othersTenants ? 1 : 0);
+    const told = new Map<string, string>();   // khata -> the plot its tenants are printed at
+    if (choice.mineTenants) { const d = details.get(plotNo); if (d?.state === 'ok') d.rows.forEach(r => told.set(r.khata, plotNo)); }
     for (const s of boundary()) {
       const no = h('b', {}, forest(s) ? 'RF' : s.plot);
       if (!own(s)) { rows.push(h('tr', {}, cell(no), h('td', { colspan: n }, forest(s) ? `${t('Reserve forest', 'ସଂରକ୍ଷିତ ଜଙ୍ଗଲ')}${/^\W*r\.?f\W*$/i.test(villageName(s)) ? '' : ` (${villageName(s)})`}` : t(`in village ${villageName(s)}`, `ଗ୍ରାମ ${villageName(s)} ରେ`)))); continue; }
       const d = details.get(s.plot); if (d?.state !== 'ok') { rows.push(h('tr', {}, cell(no), h('td', { colspan: n }, word(d)))); continue; }
       d.rows.forEach((r, i) => {
-        const facts = choice.others ? [cell(r.khata), cell(r.kisam, true), cell(r.area)] : [], parts = choice.othersTenants ? chunks(people(r), 20) : [];
-        rows.push(h('tr', {}, cell(i ? '' : no), ...facts, parts[0] && h('td', {}, names(parts[0].items))));
+        const facts = choice.others ? [cell(r.khata), cell(r.kisam, true), cell(r.area)] : [], before = told.get(r.khata), parts = choice.othersTenants ? before ? [{ from: 0, items: [''] }] : chunks(people(r), 20) : []; if (!before) told.set(r.khata, s.plot);
+        rows.push(h('tr', {}, cell(i ? '' : no), ...facts, parts[0] && h('td', {}, before ? before !== s.plot && h('i', {}, t(`same as plot ${before}`, `ପ୍ଲଟ ${before} ପରି`)) : names(parts[0].items))));
         parts.slice(1).forEach(p => rows.push(h('tr', {}, cell(`${s.plot} …`), choice.others && h('td', { colspan: 3 }), h('td', {}, names(p.items, p.from)))));
       });
     }
@@ -141,12 +143,17 @@ export function openPrint(input: PrintInput, onClose: () => void) {
   }
 
   let pageStyle: HTMLStyleElement | null = null;
+  /** Tries slightly smaller letters to stay on one page; when that is not enough, uses more pages at the normal size. */
   function drawSheets() {
+    for (const pt of [9.5, 8.5, 7.5]) { const w = layOut(pt); if ($('printsheets').childElementCount === 1) return w; }
+    return layOut(9.5);
+  }
+  function layOut(pt: number) {
     const [PW, PH] = PAPER[choice.paper], W = PW - 2 * MARGIN, k = 1000 / SCALE[choice.inch], out = $('printsheets'); out.replaceChildren(); let warn = '';
     const name = lang === 'en' ? `${v.villageName} (${latinHint(v.villageName ?? '')})` : v.villageName ?? '';
     const pages: { body: HTMLElement; foot: HTMLElement; box: HTMLElement }[] = [];
     const page = () => {
-      const body = h('div', { class: 'pbody' }), foot = h('span', {}), box = h('div', { class: 'psheet', style: `width:${PW}mm;height:${PH}mm` },
+      const body = h('div', { class: 'pbody' }), foot = h('span', {}), box = h('div', { class: 'psheet', style: `width:${PW}mm;height:${PH}mm;font-size:${pt}pt` },
         h('div', { class: 'phead' }, h('div', {}, h('strong', {}, `${t('Plot', 'ପ୍ଲଟ')} ${plotNo}, ${name}`), h('div', {}, input.place), input.hint && h('div', {}, input.hint)), h('div', { class: 'pscale' }, h('strong', {}, t(`${choice.inch} inch = 1 mile`, `${choice.inch} ଇଞ୍ଚ = ୧ ମାଇଲ`)), h('div', {}, `1:${SCALE[choice.inch]} · ${choice.paper}`))),
         body, h('div', { class: 'pfoot' }, foot, h('span', { class: 'pcheck' }, t('Print check: 50 mm', 'ପ୍ରିଣ୍ଟ ଯାଞ୍ଚ: 50 mm'))));
       out.append(box); pages.push({ body, foot, box }); return body;
@@ -159,12 +166,12 @@ export function openPrint(input: PrintInput, onClose: () => void) {
     put(art.el); put(bars(k, W));
     const d = details.get(plotNo), fact = (a: string, x: string, or = false) => h('div', {}, h('small', {}, a), h('b', { lang: or ? 'or' : null }, x));
     const facts = !choice.mine ? [] : d?.state === 'ok' ? d.rows.map(r => h('div', { class: 'pfacts' }, fact(t('Khata', 'ଖତିୟାନ'), r.khata), fact(t('Kisam', 'କିସମ'), r.kisam, true), fact(t('Area (acre)', 'ରକବା (ଏକର)'), r.area))) : [h('p', {}, `${t('Khata, kisam and area', 'ଖତିୟାନ, କିସମ ଓ ରକବା')}: ${word(d)}`)];
-    if (choice.mine || choice.sides) put(h('div', { class: 'pmine' }, h('div', {}, choice.mine && h('h3', {}, `${t('Plot', 'ପ୍ଲଟ')} ${plotNo}`), ...facts), choice.sides && sideArt()));
-    if (choice.mineTenants) {
-      const groups = d?.state === 'ok' ? [...new Map(d.rows.map(r => [r.khata, r])).values()] : [];
-      if (!groups.length) put(h('p', {}, h('b', {}, `${t('Tenants', 'ରୟତ')}: `), word(d)));
-      groups.forEach(r => chunks(people(r), 2).forEach(p => put(h('div', {}, !p.from && h('h3', {}, t('Tenants', 'ରୟତ'), groups.length > 1 && ` · ${t('Khata', 'ଖତିୟାନ')} ${r.khata}`), names(p.items, p.from)))));
-    }
+    const groups = d?.state === 'ok' ? [...new Map(d.rows.map(r => [r.khata, r])).values()] : [];
+    // In short pieces, so that a long list can go on over the page
+    const mineNames = !choice.mineTenants ? [] : groups.length ? groups.flatMap(r => chunks(people(r), 12).map(p => h('p', { class: 'pown' }, !p.from && h('b', {}, `${t('Tenants', 'ରୟତ')}${groups.length > 1 ? ` (${t('Khata', 'ଖତିୟାନ')} ${r.khata})` : ''}: `), names(p.items, p.from)))) : [h('p', { class: 'pown' }, h('b', {}, `${t('Tenants', 'ରୟତ')}: `), word(d))];
+    const beside = choice.sides ? mineNames.splice(0, 1) : [];
+    if (choice.mine || choice.sides || choice.mineTenants) put(h('div', { class: 'pmine' }, h('div', {}, h('h3', {}, `${t('Plot', 'ପ୍ଲଟ')} ${plotNo}`), ...facts, ...beside), choice.sides && sideArt()));
+    mineNames.forEach(put);
     if (choice.others || choice.othersTenants) {
       const rows = boundaryRows(), table = (more: boolean) => { const tb = h('tbody'), el = h('div', { class: 'ptable' }, h('h3', {}, t('Boundary plots', 'ଚଉହଦି ପ୍ଲଟ'), more && ` (${t('continued', 'ଜାରି')})`), h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('Plot', 'ପ୍ଲଟ')), choice.others && h('th', {}, t('Khata', 'ଖତିୟାନ')), choice.others && h('th', {}, t('Kisam', 'କିସମ')), choice.others && h('th', {}, t('Area (acre)', 'ରକବା (ଏକର)')), choice.othersTenants && h('th', {}, t('Tenants', 'ରୟତ')))), tb)); return { tb, el }; };
       if (rows.length) {
