@@ -6,6 +6,7 @@ import { normalizeNumber } from './lib/bhulekhRor.js';
 import { hasOdia, latinHint, matchScore } from './lib/odiaMatch';
 import { bhulekhCodes, cleanVillageName, villageSheet, type PlotFeature } from './lib/orsac';
 import { parseRecordedTenants } from './lib/recordedTenants';
+import { circleName, findVillages, loadIndex, sameName, villagesInfo, type Village } from './find';
 import { createMap, type MapStatus } from './map';
 
 type Tab = 'owner' | 'khata' | 'plot' | 'map';
@@ -29,6 +30,8 @@ const t = (en: string, or: string) => lang === 'or' ? or : en;
 const place = { d: '', t: '', v: '' };
 const typed: Record<Tab, string> = { owner: '', khata: '', plot: '', map: '' };
 let tahasils: [string, string][] = [], villages: [string, string][] = [], khatas: string[] = [];
+let info = new Map<string, Village>(), refreshVillages = () => {};   // RI circle and GP of the chosen tahasil's villages
+let expected: Village | null = null;   // chosen in "Find a village", still to be confirmed against Bhulekh's list
 let placeError = '', message: [string, string, boolean?] | null = null;   // [en, or, is a problem]
 let progress: (Progress & { kind: 'owner' | 'plot' }) | null = null;
 let card: { record?: RoRRecord; khata: string; plot?: string; error?: string; village: VillageRef } | null = null;
@@ -53,15 +56,23 @@ const reason = (e: unknown): [string, string, boolean] => (e as Error)?.name ===
 async function setPlace(d: string, th = '', v = '', plot = '') {
   placeCall.abort(); placeCall = new AbortController(); const { signal } = placeCall;
   life.abort(); life = new AbortController(); cardCall.abort(); detailCall.abort(); detail = null;
+  const moved = d !== place.d || th !== place.t;
   if (d !== place.d) { tahasils = []; villages = []; } else if (th !== place.t) villages = [];
+  if (expected && (expected.d !== d || expected.t !== th || expected.v !== v)) expected = null;
   Object.assign(place, { d, t: th, v });
+  if (moved) void loadInfo();
   khatas = []; card = null; plotHits = null; message = null; progress = null; picked = null; mapNote = null; placeError = ''; sheet = []; sheetFor = '';
   map?.highlight([]); map?.setSheet([]);
   drawPlace(); draw();
   try {
     if (d && !tahasils.length) { const list = await tahasilsOf(d, signal); if (signal.aborted) return; tahasils = list; drawPlace(); }
     if (th && !villages.length) { const list = await villagesOf(d, th, signal); if (signal.aborted) return; villages = list; }
-    if (th && v && !villages.some(x => x[0] === v)) place.v = '';
+    const found = villages.find(x => x[0] === v);
+    if (th && v && !found) place.v = '';
+    if (expected && th) {
+      if (!found || !sameName(found[1], expected.name)) { place.v = ''; message = [`Bhulekh's list does not clearly show ${expected.name}. Please choose the village from the Village box.`, `ଭୂଲେଖ ତାଲିକାରେ ${expected.name} ସ୍ପଷ୍ଟ ମିଳିଲା ନାହିଁ। ଦୟାକରି ଗ୍ରାମ ବାକ୍ସରୁ ବାଛନ୍ତୁ।`, true]; }
+      expected = null;
+    }
   } catch (e) { if (signal.aborted) return; placeError = t(...(reason(e).slice(0, 2) as [string, string])); }
   drawPlace(); draw();
   if (place.v && tab === 'khata') void loadKhatas();
@@ -84,35 +95,90 @@ function drawPlace() {
     placeError && h('p', { class: 'warn wide', role: 'status' }, placeError, ' ', h('button', { type: 'button', class: 'link', onclick: () => void setPlace(place.d, place.t, place.v) }, t('Try again', 'ପୁଣି ଚେଷ୍ଟା'))) || '');
   if (focus && ['d', 't', 'v'].includes(focus)) $(focus)?.focus();
   $('place').querySelectorAll('label').forEach(l => l.setAttribute('lang', lang));
+  drawWhere();
 }
 
-/** A box where a village can be typed (English or Odia) or chosen from the list. */
-function villagePicker() {
-  const now = villages.find(v => v[0] === place.v);
-  const wait = !!place.t && !villages.length && !placeError;
-  const input = h('input', { id: 'v', type: 'text', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'vlist', 'aria-autocomplete': 'list', autocomplete: 'off', disabled: !villages.length,
-    placeholder: wait ? t('Loading…', 'ଆସୁଛି…') : t('Type or choose', 'ଲେଖନ୍ତୁ ବା ବାଛନ୍ତୁ') }) as HTMLInputElement;
-  input.value = now ? label(now[1]) : '';
-  const list = h('ul', { id: 'vlist', role: 'listbox', 'aria-label': t('Villages', 'ଗ୍ରାମ'), hidden: true });
-  let found: [string, string][] = [], at = -1;
+type Row = { main: string; sub?: string; pick: () => void };
+/** A text box with a list below it. rows(q) gives the choices for what is typed, and an optional last line. */
+function combo(o: { id: string; label: string; listLabel: string; value: () => string; placeholder: string; disabled?: boolean; rows: (q: string) => { rows: Row[]; note?: string }; onInput?: () => void }) {
+  const input = h('input', { id: o.id, type: 'text', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': `${o.id}list`, 'aria-autocomplete': 'list', autocomplete: 'off', disabled: !!o.disabled, placeholder: o.placeholder }) as HTMLInputElement;
+  input.value = o.value();
+  const list = h('ul', { id: `${o.id}list`, class: 'options', role: 'listbox', 'aria-label': o.listLabel, hidden: true });
+  let found: Row[] = [], at = -1, last = '';
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
-  const choose = (v: [string, string]) => { close(); void setPlace(place.d, place.t, v[0]); };
-  const mark = () => { [...list.children].forEach((c, i) => c.setAttribute('aria-selected', String(i === at))); const c = list.children[at]; if (c) { input.setAttribute('aria-activedescendant', c.id); c.scrollIntoView({ block: 'nearest' }); } };
+  const choose = (r: Row) => { close(); input.value = o.value(); r.pick(); };
+  const mark = () => { [...list.children].forEach((c, i) => { if (found[i]) c.setAttribute('aria-selected', String(i === at)); }); const c = found[at] && list.children[at]; if (c) { input.setAttribute('aria-activedescendant', c.id); c.scrollIntoView({ block: 'nearest' }); } };
   const open = (q: string) => {
-    found = q ? villages.map(v => ({ v, s: matchScore(q, v[1]) })).filter(x => x.s).sort((a, b) => b.s - a.s).map(x => x.v) : villages;
-    at = q && found.length ? 0 : -1;
-    list.replaceChildren(...(found.length ? found.map((v, i) => h('li', { id: `vo${i}`, role: 'option', onmousedown: (e: Event) => { e.preventDefault(); input.blur(); choose(v); } }, label(v[1]))) : [h('li', { class: 'none' }, t('No village with this name', 'ଏହି ନାମର ଗ୍ରାମ ନାହିଁ'))]));
+    last = q; const r = o.rows(q); found = r.rows; at = q && found.length ? 0 : -1;
+    if (!found.length && !r.note) { close(); return; }
+    list.replaceChildren(...found.map((x, i) => h('li', { id: `${o.id}o${i}`, role: 'option', onmousedown: (e: Event) => { e.preventDefault(); input.blur(); choose(x); } }, x.main, x.sub && h('small', {}, x.sub))), ...(r.note ? [h('li', { class: 'none', role: 'presentation' }, r.note)] : []));
     list.hidden = false; input.setAttribute('aria-expanded', 'true'); mark();
   };
-  input.addEventListener('focus', () => input.select());   // opens on click, typing or arrow keys, not when the page itself puts the cursor back
+  input.addEventListener('focus', () => { input.select(); o.onInput?.(); });   // opens on click, typing or arrow keys, not when the page itself puts the cursor back
   input.addEventListener('click', () => { if (list.hidden) open(''); });
-  input.addEventListener('input', () => open(input.value.trim()));
-  input.addEventListener('blur', () => { close(); const n = villages.find(v => v[0] === place.v); input.value = n ? label(n[1]) : ''; });
+  input.addEventListener('input', () => { o.onInput?.(); open(input.value.trim()); });
+  input.addEventListener('blur', () => { close(); input.value = o.value(); });
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.hidden) open(''); at = Math.max(0, Math.min(found.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1))); mark(); }
     else if (e.key === 'Enter' && !list.hidden && found[at]) { e.preventDefault(); choose(found[at]); } else if (e.key === 'Escape') close();
   });
-  return h('div', { class: 'combo' }, h('label', { for: 'v' }, t('Village', 'ଗ୍ରାମ')), input, list);
+  return { el: h('div', { class: 'combo' }, h('label', { for: o.id }, o.label), input, list), refresh: () => { if (!list.hidden) open(last); } };
+}
+
+/** "RI Chimila · GP Jamudalaka" */
+const hint = (v?: Village) => v ? [v.circle && `${t('RI', 'ଆର୍.ଆଇ.')} ${circleName(v, lang === 'or')}`, v.gp && `${t('GP', 'ଗ୍ରାମ ପଞ୍ଚାୟତ')} ${v.gp}`].filter(Boolean).join(' · ') : '';
+const codeText = (code: string) => `${t('Bhulekh village code', 'ଭୂଲେଖ ଗ୍ରାମ କୋଡ୍')} ${code}`;
+/** Hint for a village of the chosen tahasil. Nothing when the saved list has another name for that code. */
+const hintFor = (v: [string, string]) => { const i = info.get(v[0]); return i && sameName(v[1], i.name) ? hint(i) : ''; };
+
+/** A box where a village can be typed (English or Odia) or chosen from the list. */
+function villagePicker() {
+  const wait = !!place.t && !villages.length && !placeError;
+  const c = combo({ id: 'v', label: t('Village', 'ଗ୍ରାମ'), listLabel: t('Villages', 'ଗ୍ରାମ'), disabled: !villages.length, placeholder: wait ? t('Loading…', 'ଆସୁଛି…') : t('Type or choose', 'ଲେଖନ୍ତୁ ବା ବାଛନ୍ତୁ'),
+    value: () => { const n = villages.find(v => v[0] === place.v); return n ? label(n[1]) : ''; },
+    rows: q => {
+      const found = q ? villages.map(v => ({ v, s: matchScore(q, v[1]) })).filter(x => x.s).sort((a, b) => b.s - a.s).map(x => x.v) : villages;
+      const twice = repeated(villages.map(v => v[1] + hintFor(v)));
+      return { rows: found.map(v => { const s = hintFor(v); return { main: label(v[1]), sub: twice.has(v[1] + s) ? [s, codeText(v[0])].filter(Boolean).join(' · ') : s, pick: () => void setPlace(place.d, place.t, v[0]) }; }),
+        note: found.length ? '' : t('No village with this name', 'ଏହି ନାମର ଗ୍ରାମ ନାହିଁ') };
+    } });
+  refreshVillages = c.refresh; return c.el;
+}
+/** Values that occur more than once. */
+const repeated = (list: string[]) => { const once = new Set<string>(), twice = new Set<string>(); list.forEach(x => (once.has(x) ? twice : once).add(x)); return twice; };
+
+/** Reads RI circle and GP names of the chosen tahasil. The page works without them. */
+async function loadInfo() {
+  const { d, t: th } = place; info = new Map(); if (!d || !th) return;
+  try { const list = await villagesInfo(d); if (place.d !== d || place.t !== th) return; info = new Map(list.filter(v => v.t === th).map(v => [v.v, v])); refreshVillages(); drawWhere(); } catch { /* names only */ }
+}
+
+/** One line that says which village is open. */
+function drawWhere() {
+  const v = villages.find(x => x[0] === place.v), s = v && hintFor(v), en = v && info.get(v[0]);
+  $('where').lang = lang;
+  $('where').replaceChildren(...(v ? [h('b', {}, label(v[1])), s ? ` · ${s}` : '', s && lang === 'en' && en && en.name !== latinHint(v[1]) ? ` · ${t('also written', '')} ${en.name}` : ''] : []));
+}
+
+/** Search of a village by name in all Odisha. Fills the three boxes below it. */
+function drawFind() {
+  let entries: Awaited<ReturnType<typeof loadIndex>> | null = null, failed = false, busy = false;
+  const load = () => {
+    if (entries || busy) return; busy = true; failed = false;
+    loadIndex(DISTRICT).then(e => { entries = e; }, () => { failed = true; }).finally(() => { busy = false; c.refresh(); });
+  };
+  const c = combo({ id: 'find', label: t('Find a village', 'ଗ୍ରାମ ଖୋଜନ୍ତୁ'), listLabel: t('Villages found', 'ମିଳିଥିବା ଗ୍ରାମ'), placeholder: t('Village name, e.g. mangalpur champua', 'ଗ୍ରାମର ନାମ, ଯେପରି ମଙ୍ଗଳପୁର ଚମ୍ପୁଆ'), value: () => '', onInput: load,
+    rows: q => {
+      if (q.length < 2) return { rows: [] };
+      if (failed) return { rows: [], note: t('The village list did not load. Choose the district, tahasil and village below.', 'ଗ୍ରାମ ତାଲିକା ଆସିଲା ନାହିଁ। ତଳେ ଜିଲ୍ଲା, ତହସିଲ ଓ ଗ୍ରାମ ବାଛନ୍ତୁ।') };
+      if (!entries) return { rows: [], note: t('Loading the village list…', 'ଗ୍ରାମ ତାଲିକା ଆସୁଛି…') };
+      const all = findVillages(entries, q), top = all.slice(0, 30), more = all.length - top.length;
+      const text = (v: Village) => `${lang === 'or' ? v.tahasil[1] : v.tahasil[0]}, ${lang === 'or' ? (districts as [string, string][]).find(x => x[0] === v.d)?.[1] : DISTRICT[v.d]} · ${hint(v)}`;
+      const twice = repeated(top.map(v => v.name + text(v)));
+      return { rows: top.map(v => ({ main: v.name, sub: text(v) + (twice.has(v.name + text(v)) ? ` · ${codeText(v.v)}` : ''), pick: () => { expected = v; void setPlace(v.d, v.t, v.v); } })),
+        note: !all.length ? t('No village found. Try another spelling, or choose below.', 'ଗ୍ରାମ ମିଳିଲା ନାହିଁ। ଅନ୍ୟ ବନାନ ଲେଖନ୍ତୁ, କିମ୍ବା ତଳେ ବାଛନ୍ତୁ।') : more ? t(`${more} more. Add the tahasil name after the village name.`, `ଆଉ ${more}ଟି ଅଛି। ଗ୍ରାମ ନାମ ପରେ ତହସିଲର ନାମ ଲେଖନ୍ତୁ।`) : '' };
+    } });
+  c.el.lang = lang; $('find-box').replaceChildren(c.el);
 }
 
 // ---------- Reading Bhulekh ----------
@@ -250,7 +316,7 @@ function form() {
   return h('div', {},
     h('div', { class: 'line' }, h('label', { for: 'q', class: 'grow' }, text, box), h('button', { type: 'submit', class: 'main', disabled: !v || !!progress }, t('Search', 'ଖୋଜନ୍ତୁ'))),
     tab === 'khata' && h('datalist', { id: 'khatas' }, ...khatas.map(k => h('option', { value: k }))),
-    !v ? h('p', { class: 'hint' }, t('First choose the district, tahasil and village above.', 'ପ୍ରଥମେ ଉପରେ ଜିଲ୍ଲା, ତହସିଲ ଓ ଗ୍ରାମ ବାଛନ୍ତୁ।'))
+    !v ? h('p', { class: 'hint' }, t('First find a village, or choose the district, tahasil and village above.', 'ପ୍ରଥମେ ଗ୍ରାମ ଖୋଜନ୍ତୁ, କିମ୍ବା ଉପରେ ଜିଲ୍ଲା, ତହସିଲ ଓ ଗ୍ରାମ ବାଛନ୍ତୁ।'))
       : tab === 'khata' ? khatas.length > 0 && h('p', { class: 'hint' }, t(`${khatas.length} khatas in this village.`, `ଏହି ଗ୍ରାମରେ ${khatas.length}ଟି ଖତିୟାନ ଅଛି।`))
       : !loaded && !progress && h('p', { class: 'hint' }, t('The first search in a village reads all its khatas from Bhulekh. It takes about half a minute, longer in big villages. After that, searches in that village are instant.', 'ଗୋଟିଏ ଗ୍ରାମରେ ପ୍ରଥମ ଥର ଖୋଜିଲେ ତାହାର ସମସ୍ତ ଖତିୟାନ ଭୂଲେଖରୁ ପଢ଼ାଯାଏ। ପ୍ରାୟ ଅଧ ମିନିଟ ଲାଗେ, ବଡ଼ ଗ୍ରାମରେ ଅଧିକ। ତାପରେ ସେହି ଗ୍ରାମରେ ତୁରନ୍ତ ଖୋଜିହେବ।')));
 }
@@ -366,9 +432,10 @@ $('tabs').addEventListener('keydown', e => {
   const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!step) return;
   e.preventDefault(); goTab(TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length]); $(`tab-${tab}`).focus();
 });
-$('lang').addEventListener('click', () => { lang = lang === 'en' ? 'or' : 'en'; drawPlace(); draw(); });
+$('lang').addEventListener('click', () => { lang = lang === 'en' ? 'or' : 'en'; drawFind(); drawPlace(); draw(); });
 
 const start = new URLSearchParams(location.hash.slice(1)), digits = (k: string) => /^\d{1,4}$/.test(start.get(k) ?? '') ? start.get(k) as string : '';
 if (start.get('lang') === 'or') lang = 'or';
 if (TABS.includes(start.get('tab') as Tab)) tab = start.get('tab') as Tab;
+drawFind();
 void setPlace(DISTRICT[digits('d')] ? digits('d') : '', digits('d') && digits('t'), digits('t') && digits('v'));

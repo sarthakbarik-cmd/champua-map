@@ -7,14 +7,16 @@
 <script>/* map links shared before Land Search became the first page */if(/[#&]area=/.test(location.hash))location.replace("map.html"+location.hash)</script>
 <title>Land Search (Beta)</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?19">
-<link rel="stylesheet" href="search.css?19">
-<link rel="stylesheet" href="search-page.css?19">
+<link rel="stylesheet" href="style.css?20">
+<link rel="stylesheet" href="search.css?20">
+<link rel="stylesheet" href="search-page.css?20">
 </head>
 <body class="search">
 <header><h1 class="sr">Land Search (Beta)</h1><nav aria-label="Pages"><a href="./" aria-current="page">Land Search (Beta)</a><a href="map.html">Champua Tahasil Map</a></nav><button type="button" id="lang"></button></header>
 <main>
+  <div id="find-box"></div>
   <div id="place"></div>
+  <p id="where" role="status"></p>
   <div id="tabs" role="tablist" aria-label="Search by"></div>
   <form id="form" autocomplete="off"></form>
   <div id="progress"></div>
@@ -22,6 +24,6 @@
   <div class="two"><section id="results"></section><section id="card"></section></div>
   <p id="note"></p>
 </main>
-<script src="search.js?19"></script>
+<script src="search.js?20"></script>
 </body>
 </html>

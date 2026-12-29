@@ -15,6 +15,7 @@ The map is the second page, `docs/map.html`. Old links still work: `search.html`
 
 `docs/index.html`, the first page of the site, searches land records by khata, plot, owner name or map, for any village in Odisha. The visitor's browser reads Bhulekh and 4K GEO directly; this site stores nothing.
 
-- **Change it:** edit `search/`, then `npm install` (first time) and `npm run build`. This remakes `docs/search.js` and `docs/search.css`; never edit those two by hand. Raise the `?19` numbers in both HTML pages so visitors get the new files.
+- **Change it:** edit `search/`, then `npm install` (first time) and `npm run build`. This remakes `docs/search.js` and `docs/search.css`; never edit those two by hand. Raise the `?20` numbers in both HTML pages so visitors get the new files.
+- **Village names, RI circles and GPs** come from a saved copy (29 Dec 2026) of the Odisha 4K GEO village list, in `docs/villages/`. It is used for "Find a village" and the hints only; the chosen village is checked against Bhulekh's own list, and a hint is left out when the two names differ. To refresh it, replace the two files named at the top of `tools/build_villages.py`, run that script, and raise the `?20` numbers, including the one in `search/find.ts`. Brahmapur tahasil (Ganjam) is not in the list, because its codes there do not follow Bhulekh's.
 - `search/lib/` is a copy of the RI portal's search code, so a fix made there must be copied here too.
 - **Test without real records:** copy `test/search-stub.js` into `docs/` for a moment and load it from the browser console. It gives made-up owners. Do not publish it.

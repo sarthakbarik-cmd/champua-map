@@ -7,8 +7,9 @@ body.search{height:auto;min-height:100dvh}
 .search select{font-size:1rem;padding:.5rem;border-color:#6f7c74}
 .search input:disabled,.search select:disabled{background:#dfe3de;color:#4c5850}
 .combo{position:relative}
-#vlist{position:absolute;z-index:1100;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;max-height:300px;overflow:auto;background:#fff;border:1px solid #6f7c74;border-radius:6px;font-weight:400;font-size:1rem}
-#vlist li{padding:.55rem .7rem;cursor:pointer}#vlist li:hover,#vlist li[aria-selected=true]{background:#d5e6dc}#vlist .none{cursor:default;background:none}
+#find-box{margin-bottom:1rem;font-weight:700;font-size:.92rem}#find-box .options{z-index:1200}#where{margin:.7rem 0 0;font-size:.95rem}#where:empty{display:none}
+.options{position:absolute;z-index:1100;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;max-height:300px;overflow:auto;background:#fff;border:1px solid #6f7c74;border-radius:6px;font-weight:400;font-size:1rem}
+.options li{padding:.5rem .7rem;cursor:pointer}.options small{display:block;font-size:.85rem;color:#4c5850}.options li:hover,.options li[aria-selected=true]{background:#d5e6dc}.options .none{cursor:default;background:none;color:#4c5850;font-size:.92rem}
 #tabs{display:flex;gap:1.5rem;margin:1.2rem 0 1rem;border-bottom:1px solid #b9c3bc;overflow-x:auto}
 #tabs button{flex:none;font:inherit;font-weight:700;color:#4c5850;background:none;border:0;border-bottom:4px solid transparent;padding:.5rem 0;cursor:pointer}
 #tabs button[aria-selected=true]{color:#1f4d3a;border-color:#1f4d3a}
