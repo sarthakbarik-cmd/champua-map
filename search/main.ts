@@ -7,23 +7,13 @@ import { hasOdia, latinHint, matchScore } from './lib/odiaMatch';
 import { bhulekhCodes, cleanVillageName, villageSheet, type PlotFeature } from './lib/orsac';
 import { parseRecordedTenants } from './lib/recordedTenants';
 import { circleName, findVillages, loadIndex, sameName, villagesInfo, type Village } from './find';
+import { $, h } from './dom';
+import { openPrint } from './print';
 import { createMap, type MapStatus } from './map';
 
 type Tab = 'owner' | 'khata' | 'plot' | 'map';
-type Child = Node | string | null | undefined | false;
 const TABS: Tab[] = ['khata', 'plot', 'owner', 'map'];
 const DISTRICT: Record<string, string> = { 1: 'Balasore', 2: 'Balangir', 3: 'Cuttack', 4: 'Dhenkanal', 5: 'Ganjam', 6: 'Kalahandi', 7: 'Kendujhar', 8: 'Koraput', 9: 'Mayurbhanj', 10: 'Kandhamal', 11: 'Puri', 12: 'Sambalpur', 13: 'Sundargarh', 14: 'Angul', 15: 'Bargarh', 16: 'Bhadrak', 17: 'Jagatsinghpur', 18: 'Jajpur', 19: 'Kendrapara', 20: 'Khordha', 21: 'Nuapada', 22: 'Nayagarh', 23: 'Subarnapur', 24: 'Gajapati', 25: 'Malkangiri', 26: 'Nabarangpur', 27: 'Rayagada', 28: 'Boudh', 29: 'Deogarh', 30: 'Jharsuguda' };
-
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-/** Builds an element. Text always goes in as text, never as HTML. */
-function h(tag: string, props: Record<string, unknown> = {}, ...children: Child[]) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v as EventListener);
-    else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, String(v));
-  }
-  e.append(...children.filter((c): c is Node | string => !!c)); return e;
-}
 
 let lang: 'en' | 'or' = 'en', tab: Tab = 'khata';
 const t = (en: string, or: string) => lang === 'or' ? or : en;
@@ -360,7 +350,8 @@ function pickedPlot() {
     !here ? code && h('p', {}, button(t('Search in this village', 'ଏହି ଗ୍ରାମରେ ଖୋଜନ୍ତୁ'), () => void moveTo(code, plot), 'main'))
       : detail?.error ? h('p', { class: 'warn', role: 'status' }, t(...detail.error), ' ', button(t('Try again', 'ପୁଣି ଚେଷ୍ଟା'), () => void plotDetails(), 'link'))
         : detail?.items && v ? h('div', {}, ...detail.items.map(x => plotKhata(x, plot, v)))
-          : detail && h('p', { role: 'status' }, progress ? t('Finding the khata of this plot. The first plot in a village takes about half a minute; after that it is quick.', 'ଏହି ପ୍ଲଟର ଖତିୟାନ ଖୋଜୁଛି। ଗ୍ରାମର ପ୍ରଥମ ପ୍ଲଟ ପାଇଁ ପ୍ରାୟ ଅଧ ମିନିଟ ଲାଗେ; ତାପରେ ଶୀଘ୍ର ହେବ।') : t('Reading the khata from Bhulekh…', 'ଭୂଲେଖରୁ ଖତିୟାନ ପଢ଼ୁଛି…')));
+          : detail && h('p', { role: 'status' }, progress ? t('Finding the khata of this plot. The first plot in a village takes about half a minute; after that it is quick.', 'ଏହି ପ୍ଲଟର ଖତିୟାନ ଖୋଜୁଛି। ଗ୍ରାମର ପ୍ରଥମ ପ୍ଲଟ ପାଇଁ ପ୍ରାୟ ଅଧ ମିନିଟ ଲାଗେ; ତାପରେ ଶୀଘ୍ର ହେବ।') : t('Reading the khata from Bhulekh…', 'ଭୂଲେଖରୁ ଖତିୟାନ ପଢ଼ୁଛି…')),
+    here && (detail?.items || detail?.error) && plot && h('p', { class: 'toprint' }, button(t('Print to scale', 'ସ୍କେଲରେ ପ୍ରିଣ୍ଟ'), printPlot)));
 }
 
 /** Khata, kisam, area and owners of one plot, as in the RoR. */
@@ -373,6 +364,13 @@ function plotKhata({ khata, record: r }: { khata: string; record: RoRRecord }, p
     h('h3', {}, t('Recorded owners', 'ଖାତା ରୟତ')), ownerList(r, v),
     h('div', { class: 'line' }, r.rows.length > 0 && button(t(`All plots of this khata (${r.rows.length})`, `ଏହି ଖତିୟାନର ସମସ୍ତ ପ୍ଲଟ (${r.rows.length})`), () => void openKhata(khata, plot), 'small'),
       h('a', { href: r.source, target: '_blank', rel: 'noopener' }, t('Open official RoR on Bhulekh', 'ଭୂଲେଖରେ ସରକାରୀ ଖତିୟାନ ଖୋଲନ୍ତୁ'))));
+}
+
+/** Opens the scale print of the chosen plot. */
+function printPlot() {
+  const v = current(), plot = picked; if (!v || !plot || !pickedHere()) return;
+  const th = tahasils.find(x => x[0] === place.t)?.[1] ?? '', dist = (districts as [string, string][]).find(x => x[0] === place.d)?.[1] ?? '', scroll = scrollY;
+  openPrint({ village: v, plot, sheet, records, lang, place: lang === 'or' ? `ତହସିଲ ${th}, ଜିଲ୍ଲା ${dist}` : `${info.get(v.village)?.tahasil[0] ?? latinHint(th)} tahasil, ${DISTRICT[place.d]}`, hint: hintFor([v.village, v.villageName ?? '']) }, () => { map?.resize(); draw(); scrollTo(0, scroll); });
 }
 
 async function moveTo(c: { district: string; tahasil: string; village: string }, plot: string) {

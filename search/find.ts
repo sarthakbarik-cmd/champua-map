@@ -11,7 +11,7 @@ const files = new Map<string, Promise<Village[]>>();
 export function villagesInfo(d: string): Promise<Village[]> {
   let p = files.get(d);
   if (!p) {
-    p = fetch(`villages/${d}.json?20`, { signal: AbortSignal.timeout(30000) }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    p = fetch(`villages/${d}.json?21`, { signal: AbortSignal.timeout(30000) }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((f: File) => f.v.map(([t, v, name, c, g]) => ({ d, t: String(t), v: String(v), name, circle: f.c[c], gp: f.g[g], tahasil: f.t[t] })));
     files.set(d, p); p.catch(() => files.delete(d));
   }
