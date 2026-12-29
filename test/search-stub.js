@@ -2,7 +2,8 @@
 // Village lists and the plot map stay real.
 window.calls = []; window.failK = new Set(['7']); window.delay = 40; window.down = false;
 window.khatas = 30; window.per = 2; window.crowd = 0;   // khatas in the village, plots in each (khata k has plots k*per …), a khata with 45 owners
-const plotsOf = k => Array.from({ length: window.per }, (_, i) => k * window.per + i);
+window.special = {};   // khata -> its plots, e.g. { 27: [81, 302] }; other khatas then leave these out
+const plotsOf = k => window.special[k] ?? Array.from({ length: window.per }, (_, i) => k * window.per + i).filter(x => !Object.values(window.special).flat().includes(x));
 const real = window.fetch.bind(window);
 const people = ['ରାମ ବେହେରା\nପି: ହରି ବେହେରା ଜା: ତେଲି ବା: ନିଜ ଗାଁ', 'ରମା ବେହେରା\nସ୍ୱା: ଗୋପାଳ ବେହେରା', 'ସୀତା ମହାନ୍ତି\nସ୍ୱା: ମଧୁ ମହାନ୍ତି', '<img src=x onerror=window.hacked=1> ଦାସ\nପି: କ ଦାସ'];
 const span = (id, x) => `<span id="${id}">${x}</span>`;

@@ -51,7 +51,7 @@ async function setPlace(d: string, th = '', v = '', plot = '') {
   if (expected && (expected.d !== d || expected.t !== th || expected.v !== v)) expected = null;
   Object.assign(place, { d, t: th, v });
   if (moved) void loadInfo();
-  khatas = []; card = null; plotHits = null; message = null; progress = null; picked = null; mapNote = null; placeError = ''; sheet = []; sheetFor = '';
+  khatas = []; card = null; khataPrint = null; plotHits = null; message = null; progress = null; picked = null; mapNote = null; placeError = ''; sheet = []; sheetFor = '';
   map?.highlight([]); map?.setSheet([]);
   drawPlace(); draw();
   try {
@@ -362,16 +362,34 @@ function plotKhata({ khata, record: r }: { khata: string; record: RoRRecord }, p
     !rows.length && h('p', { class: 'warn' }, t('Kisam and area could not be read just now. Open the official RoR.', 'କିସମ ଓ ରକବା ବର୍ତ୍ତମାନ ପଢ଼ିହେଲା ନାହିଁ। ସରକାରୀ ଖତିୟାନ ଖୋଲନ୍ତୁ।')),
     rows.length > 1 && h('p', { class: 'warn' }, t('This plot number appears more than once in the khata. Check the official RoR.', 'ଏହି ପ୍ଲଟ ନମ୍ବର ଖତିୟାନରେ ଏକାଧିକ ଥର ଅଛି। ସରକାରୀ ଖତିୟାନ ଦେଖନ୍ତୁ।')),
     h('h3', {}, t('Recorded owners', 'ଖାତା ରୟତ')), ownerList(r, v),
-    h('div', { class: 'line' }, r.rows.length > 0 && button(t(`All plots of this khata (${r.rows.length})`, `ଏହି ଖତିୟାନର ସମସ୍ତ ପ୍ଲଟ (${r.rows.length})`), () => void openKhata(khata, plot), 'small'),
+    h('div', { class: 'line' }, r.rows.length > 0 && button(t(`All plots of this khata (${r.rows.length})`, `ଏହି ଖତିୟାନର ସମସ୍ତ ପ୍ଲଟ (${r.rows.length})`), () => void openKhata(khata, plot), 'small'), ...(r.rows.length > 0 ? khataPrinter(khata, r) : []),
       h('a', { href: r.source, target: '_blank', rel: 'noopener' }, t('Open official RoR on Bhulekh', 'ଭୂଲେଖରେ ସରକାରୀ ଖତିୟାନ ଖୋଲନ୍ତୁ'))));
 }
 
-/** Opens the scale print of the chosen plot. */
-function printPlot() {
-  const v = current(), plot = picked; if (!v || !plot || !pickedHere()) return;
+/** Opens the scale print: the plot chosen on the map, or all plots of a khata. */
+function openSheets(v: VillageRef, plots: PlotFeature[], khata?: { no: string; record: RoRRecord }) {
   const th = tahasils.find(x => x[0] === place.t)?.[1] ?? '', dist = (districts as [string, string][]).find(x => x[0] === place.d)?.[1] ?? '', scroll = scrollY;
-  openPrint({ village: v, plot, sheet, records, lang, place: lang === 'or' ? `ତହସିଲ ${th}, ଜିଲ୍ଲା ${dist}` : `${info.get(v.village)?.tahasil[0] ?? latinHint(th)} tahasil, ${DISTRICT[place.d]}`, hint: hintFor([v.village, v.villageName ?? '']) }, () => { map?.resize(); draw(); scrollTo(0, scroll); });
+  openPrint({ village: v, plots, khata, sheet, records, lang, place: lang === 'or' ? `ତହସିଲ ${th}, ଜିଲ୍ଲା ${dist}` : `${info.get(v.village)?.tahasil[0] ?? latinHint(th)} tahasil, ${DISTRICT[place.d]}`, hint: hintFor([v.village, v.villageName ?? '']) }, () => { map?.resize(); draw(); scrollTo(0, scroll); });
 }
+function printPlot() { const v = current(); if (v && picked && pickedHere()) openSheets(v, [picked]); }
+
+let khataPrint: { khata: string; note?: [string, string] } | null = null;   // the village map is being loaded for this khata's print, or why it can't be printed
+async function printKhata(khata: string, record: RoRRecord) {
+  const v = current(); if (!v || (khataPrint && !khataPrint.note)) return;
+  const key = `${v.district}/${v.tahasil}/${v.village}`, stop = (en: string, or: string) => { khataPrint = { khata, note: [en, or] }; draw(); };
+  if (sheetFor !== key) {
+    khataPrint = { khata }; draw();
+    try { const list = await villageSheet(v.district, v.tahasil, v.village, placeCall.signal); if (!same(v)) return; sheet = list; sheetFor = key; map?.setSheet(list); }
+    catch { if (same(v)) stop('The village map could not be loaded. Please try again.', 'ଗ୍ରାମ ନକ୍ସା ଆସିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।'); return; }
+    if (!khataPrint) return;
+  }
+  const wanted = new Set(record.rows.map(x => x.plot)), plots = sheet.filter(f => wanted.has(f.properties.revenue_plot ?? ''));
+  if (!plots.length) { stop('None of the plots of this khata are on the 4K GEO map.', 'ଏହି ଖତିୟାନର କୌଣସି ପ୍ଲଟ 4K GEO ମାନଚିତ୍ରରେ ନାହିଁ।'); return; }
+  khataPrint = null; draw(); openSheets(v, plots, { no: khata, record });
+}
+/** The button for it, with its message. */
+const khataPrinter = (khata: string, record: RoRRecord) => { const now = khataPrint?.khata === khata ? khataPrint : null;
+  return [button(now && !now.note ? t('Loading the village map…', 'ଗ୍ରାମ ନକ୍ସା ଆସୁଛି…') : t('Print all plots of this khata', 'ଏହି ଖତିୟାନର ସମସ୍ତ ପ୍ଲଟ ପ୍ରିଣ୍ଟ'), () => void printKhata(khata, record), 'small', !!now && !now.note), now?.note && h('p', { class: 'warn', role: 'status' }, t(...now.note))]; };
 
 async function moveTo(c: { district: string; tahasil: string; village: string }, plot: string) {
   typed.map = plot; await setPlace(c.district, c.tahasil, c.village, clean(plot));
@@ -392,6 +410,7 @@ function khataCard() {
       h('tbody', {}, ...r.rows.map(x => h('tr', { class: x.plot === plot ? 'on' : null }, h('td', {}, x.plot), h('td', { lang: 'or' }, x.kisam || '—'), h('td', {}, x.area), h('td', {}, button(t('Show on map', 'ମାନଚିତ୍ରରେ'), () => goTab('map', x.plot), 'link')))),
         total && h('tr', { class: 'total' }, h('td', {}, t('Total', 'ମୋଟ')), h('td', {}), h('td', {}, total), h('td', {})))))
       : h('p', { class: 'warn' }, t('The plot rows could not be read just now. Open the official RoR.', 'ପ୍ଲଟ ବିବରଣୀ ବର୍ତ୍ତମାନ ପଢ଼ିହେଲା ନାହିଁ। ସରକାରୀ ଖତିୟାନ ଖୋଲନ୍ତୁ।')),
+    r.rows.length > 0 && h('div', { class: 'line' }, ...khataPrinter(khata, r)),
     r.rows.length > 0 && !r.complete && h('p', { class: 'warn' }, t('Some plot rows could not be read. Check the official RoR.', 'କିଛି ପ୍ଲଟ ପଢ଼ିହେଲା ନାହିଁ। ସରକାରୀ ଖତିୟାନ ଦେଖନ୍ତୁ।')),
     h('p', {}, h('a', { href: r.source, target: '_blank', rel: 'noopener' }, t('Open official RoR on Bhulekh', 'ଭୂଲେଖରେ ସରକାରୀ ଖତିୟାନ ଖୋଲନ୍ତୁ'))));
 }
