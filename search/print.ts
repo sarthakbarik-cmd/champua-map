@@ -13,7 +13,7 @@ export type PrintInput = { village: VillageRef; plot: PlotFeature; sheet: PlotFe
 
 const PAPER = { A4: [210, 297], A3: [297, 420] } as const, SCALE = { 16: 3960, 32: 1980 } as const;
 const MARGIN = 12, GREY = ['#b5b5b5', '#444444', '#c00000'], FILL = ['#ffffff', '#eef3ef', '#fff6d9'], INK = ['#8a8a8a', '#111111', '#a00000'];
-const choice = { inch: 32 as 16 | 32, paper: 'A4' as 'A4' | 'A3', near: 20, mine: true, mineTenants: false, sides: false, others: true, othersTenants: false };   // kept while the page is open
+const choice = { inch: 32 as 16 | 32, paper: 'A4' as 'A4' | 'A3', near: 20, mine: true, mineTenants: false, sides: false, others: false, othersTenants: false };   // kept while the page is open
 
 /** Opens the print view. Returns a function that closes it. */
 export function openPrint(input: PrintInput, onClose: () => void) {
