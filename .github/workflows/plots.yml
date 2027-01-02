@@ -3,6 +3,7 @@ name: Refresh the village map copy
 on:
   schedule: [{ cron: '30 18 1 * *' }]
   workflow_dispatch:
+    inputs: { villages: { description: 'Only these village codes, e.g. 0703012 (empty: all)', required: false, default: '' } }
 permissions: { contents: write, pages: write }
 concurrency: { group: plots }
 jobs:
@@ -13,7 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node tools/copy_plots.mjs
+      - run: node tools/copy_plots.mjs $VILLAGES
+        env: { VILLAGES: '${{ inputs.villages }}' }
       - name: Save what changed
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |

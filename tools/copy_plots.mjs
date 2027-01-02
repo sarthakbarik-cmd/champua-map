@@ -60,6 +60,7 @@ try {
   if (total) { index.layers = have >= total * 0.99 ? [TAHASIL.layer] : []; console.log(`The copy has ${have} of the layer's ${total} plots.`); }
 } catch { console.log('The layer total could not be read.'); }
 index.layers ??= [];
+index.at = new Date().toISOString();   // last run
 fs.writeFileSync(INDEX, JSON.stringify(index));
 console.log(`Saved ${saved}, not updated ${kept}, empty ${empty}, of ${codes.length}.`);
 if (!saved) process.exit(1);
